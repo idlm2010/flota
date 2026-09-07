@@ -1153,6 +1153,7 @@ function renderVehiclePage() {
       <div class="info-item"><div class="lbl">Matrícula</div><div class="val mono">${fmt(v.matricula)}</div></div>
       <div class="info-item"><div class="lbl">Motor</div><div class="val">${fmt(v.motor)}</div></div>
       <div class="info-item"><div class="lbl">Potencia</div><div class="val">${v.potencia?v.potencia+' CV':'—'}</div></div>
+      <div class="info-item"><div class="lbl">Consumo medio</div><div class="val">${v.consumoMedio?v.consumoMedio+' L/100km':'—'}</div></div>
       <div class="info-item"><div class="lbl">Revisar cada</div><div class="val">${v.revisionKm?fmtKm(v.revisionKm):'—'}</div></div>
       <div class="info-item"><div class="lbl">Presión delantera</div><div class="val">${v.presionDel?v.presionDel+' bar':'—'}</div></div>
       <div class="info-item"><div class="lbl">Presión trasera</div><div class="val">${v.presionTras?v.presionTras+' bar':'—'}</div></div>
@@ -1579,6 +1580,7 @@ async function saveModal() {
       id: editId||uid(), userId: currentUser.id,
       tipo:val('v-tipo'), marca:val('v-marca'), modelo:val('v-modelo'),
       matricula:val('v-matricula'), motor:val('v-motor'), potencia:val('v-potencia'),
+      consumoMedio:val('v-consumoMedio'),
       revisionKm:val('v-revisionKm'), presionDel:val('v-presionDel'), presionTras:val('v-presionTras'),
       neuDelKmMontaje:val('v-neuDelKmMontaje'), neuDelVida:val('v-neuDelVida'),
       neuTrasKmMontaje:val('v-neuTrasKmMontaje'), neuTrasVida:val('v-neuTrasVida'),
@@ -1676,6 +1678,7 @@ function buildVehiculoForm(e) {
     <div class="form-group"><label>Potencia (CV)</label><input id="v-potencia" type="number" value="${e.potencia||''}"></div>
   </div>
   <div class="form-row cols-3">
+    <div class="form-group"><label>Consumo medio (L/100km)</label><input id="v-consumoMedio" type="number" step="0.1" value="${e.consumoMedio||''}" placeholder="6.5"></div>
     <div class="form-group"><label>Revisar cada (km)</label><input id="v-revisionKm" type="number" value="${e.revisionKm||''}" placeholder="15000"></div>
     <div class="form-group"><label>Presión neumático delantero (bar)</label><input id="v-presionDel" type="number" step="0.1" value="${e.presionDel||''}" placeholder="2.2"></div>
     <div class="form-group"><label>Presión neumático trasero (bar)</label><input id="v-presionTras" type="number" step="0.1" value="${e.presionTras||''}" placeholder="2.4"></div>
