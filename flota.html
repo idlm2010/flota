@@ -299,6 +299,20 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
     max-height: 95vh; overflow-y: auto;
   }
 }
+.veh-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px; }
+.veh-card { display:flex; flex-direction:column; gap:6px; width:100%; text-align:left; background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:16px; color:var(--text); font:14px 'DM Sans',sans-serif; cursor:pointer; }
+.veh-card:hover { border-color:var(--accent); }
+.veh-top { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; font-size:16px; }
+.veh-top span, .veh-extra { display:block; font-size:13px; color:var(--text2); }
+.veh-estado { font-weight:600; font-size:15px; }
+.section-block summary.sb-header { cursor:pointer; justify-content:flex-start; gap:12px; flex-wrap:nowrap; list-style:none; min-height:56px; }
+summary.sb-header::-webkit-details-marker { display:none; }
+summary.sb-header::before { content:'›'; font-size:20px; color:var(--accent); }
+details[open] > summary.sb-header::before { transform:rotate(90deg); }
+.estado-fila { display:flex; justify-content:space-between; gap:16px; padding:8px 0; border-bottom:1px solid var(--border); }
+.estado-fila:last-child { border-bottom:none; }
+.estado-fila span { color:var(--text2); } .estado-fila strong { text-align:right; }
+.volver { background:none; border:none; color:var(--text2); cursor:pointer; font:13px 'DM Sans',sans-serif; padding:0 0 6px; }
 </style>
 </head>
 <body>
@@ -572,8 +586,7 @@ async function initFirebaseSDK() {
 
 async function dbFetch(path, method='GET', body=null) {
   if (!firebaseToken) throw new Error('No auth token');
-  const silent = method === 'PUT' ? '&print=silent' : '';
-  const url = FIREBASE_URL + path + '?auth=' + firebaseToken + silent;
+  const url = FIREBASE_URL + path + '?auth=' + firebaseToken;
   const opts = { method, headers: { 'Content-Type': 'application/json' } };
   if (body) opts.body = JSON.stringify(body);
   const res = await fetch(url, opts);
@@ -584,7 +597,7 @@ async function dbFetch(path, method='GET', body=null) {
         firebaseToken = await firebaseAuth.currentUser.getIdToken(true);
       }
     } catch(e) {}
-    const res2 = await fetch(FIREBASE_URL + path + '?auth=' + firebaseToken + silent, opts);
+    const res2 = await fetch(FIREBASE_URL + path + '?auth=' + firebaseToken, opts);
     if (!res2.ok) throw new Error('HTTP ' + res2.status);
     const txt2 = await res2.text();
     return txt2 ? JSON.parse(txt2) : null;
@@ -837,396 +850,164 @@ function showPage(p) {
 // ================================================================
 // DASHBOARD
 // ================================================================
+function esc(t){return String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const diasHasta = f => Math.round((new Date(f+'T12:00:00')-new Date())/86400000);
+const mesAnio = d => d.toLocaleDateString('es-ES',{month:'short',year:'numeric'});
+const ultimo = (lista, campo='fecha') => [...(lista||[])].sort((a,b)=>String(b[campo]||'').localeCompare(String(a[campo]||'')))[0];
+
+// Todos los cálculos de estado de un vehículo (panel y ficha)
+function estado(v) {
+  const desde = v.fechaCompra ? new Date(v.fechaCompra+'T12:00:00') : new Date(0);
+  const regs = [
+    ...[...(v.itvs||[]),...(v.talleres||[]),...(v.historial||[])].map(x=>({km:Number(x.km)||0,f:x.fecha})),
+    ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0,f:x.fecha}))
+  ].filter(p=>p.km>0&&p.f).map(p=>({km:p.km,d:new Date(p.f+'T12:00:00')})).sort((a,b)=>a.d-b.d);
+  const pts = regs.filter(p=>p.d>=desde).reduce((a,p)=>{if(!a.length||p.km>a[a.length-1].km)a.push(p);return a;},[]);
+  const km = regs.length ? regs[regs.length-1].km : 0;
+  const kmCalc = pts.length ? pts[pts.length-1].km : km;
+  let tw=0, wk=0;
+  for (let i=1;i<pts.length;i++) {
+    const dias=(pts[i].d-pts[i-1].d)/86400000, kd=(pts[i].km-pts[i-1].km)/dias;
+    if (dias>0&&kd>0) { const medio=(pts[i-1].d.getTime()+pts[i].d.getTime())/2; const w=Math.exp(-0.35*(Date.now()-medio)/(86400000*365.25))*dias; tw+=w; wk+=kd*w; }
+  }
+  const kmDia = tw>0 ? wk/tw : 0;
+  const fechaEst = falta => { if(!kmDia||falta<=0) return ''; const d=new Date(); d.setDate(d.getDate()+Math.round(falta/kmDia)); return mesAnio(d); };
+  const kmAnio = kmDia ? Math.round(kmDia*365.25).toLocaleString('es-ES')+' km/año'+((Date.now()-pts[pts.length-1].d)/86400000>180?'*':'') : '';
+
+  const filas = [];  // nivel: 2 urgente, 1 pronto, 0 bien
+  const fecha = (nombre, f, vencido='vencida') => {
+    const d = diasHasta(f);
+    filas.push({nombre, nivel: d<30?2:d<90?1:0,
+      valor: d<0 ? vencido[0].toUpperCase()+vencido.slice(1)+' el '+fmtDate(f) : d<90 ? 'Vence en '+d+' días' : 'Vence el '+fmtDate(f),
+      aviso: d<0 ? nombre+' '+vencido : nombre+' vence en '+d+' días'});
+  };
+  const itv = ultimo((v.itvs||[]).filter(x=>x.vencimiento),'vencimiento');
+  if (itv) fecha('ITV', itv.vencimiento);
+  else filas.push({nombre:'ITV', nivel:1, valor:'Sin registrar', aviso:'Sin ITV registrada'});
+  if (v.seguro && v.seguro.vencimiento) {
+    fecha('Seguro', v.seguro.vencimiento, 'vencido');
+  }
+
+  const neu = [['Del','delanteros'],['Tras','traseros']].map(([k,n])=>{
+    const m=Number(v['neu'+k+'KmMontaje']), vida=Number(v['neu'+k+'Vida']);
+    return m && vida && kmCalc ? {n, pct:Math.max(0,Math.min(100,Math.round((kmCalc-m)/vida*100))), falta:m+vida-kmCalc} : null;
+  }).filter(Boolean).sort((a,b)=>b.pct-a.pct)[0];
+  if (neu) filas.push({nombre:'Neumáticos', nivel:neu.pct>=90?2:neu.pct>=70?1:0,
+    valor: neu.falta>0 ? neu.pct+' % usados ('+neu.n+'), quedan '+fmtKm(neu.falta) : 'Cambiar los '+neu.n,
+    aviso: neu.falta>0 ? 'Neumáticos al '+neu.pct+' %' : 'Cambiar neumáticos '+neu.n});
+
+  const rev = Number(v.revisionKm);
+  if (rev && kmCalc) {
+    const t = (v.talleres||[]).filter(t=>t.km&&t.fecha&&new Date(t.fecha+'T12:00:00')>=desde);
+    const base = Math.max(Number(v.kmCompra)||0, t.length ? Number(ultimo(t).km) : 0);
+    const falta = base+rev-kmCalc, est = fechaEst(falta);
+    filas.push({nombre:'Próximo taller', nivel:falta<500?2:falta<rev*0.2?1:0,
+      valor: falta<0 ? 'Atrasado '+fmtKm(-falta) : 'En '+fmtKm(falta)+(est?' ('+est+')':''),
+      aviso: falta<0 ? 'Taller atrasado '+fmtKm(-falta) : 'Taller en '+fmtKm(falta)});
+  }
+  return {km, kmAnio, filas};
+}
+const COLOR = ['var(--green)','var(--orange)','var(--red)'];
+
+function abrirVehiculo(id) { currentVehicleId=id; renderAll(); showPage('vehiculo'); setMobNav('vehiculos'); document.getElementById('main').scrollTop=0; }
+
 function renderDashboard() {
   const pg = document.getElementById('page-dashboard');
   const veh = myVehicles();
-  const activos = veh.filter(v=>!v.vendido).length;
-  const totalGasto = veh.reduce((s,v)=>s+(v.talleres||[]).reduce((st,t)=>st+(Number(t.importe)||0),0),0);
-  const now = new Date();
-  const itvAlertas = veh.filter(v => {
-    if (v.vendido) return false;
-    const its = v.itvs||[];
-    if (!its.length) return true;
-    const last = its.sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))[0];
-    return (now - new Date(last.fecha+'T12:00:00'))/(1000*60*60*24*365) > 1.8;
-  });
+  const activos = veh.filter(v=>!v.vendido).map(v=>{ const e=estado(v); const av=e.filas.filter(f=>f.nivel).sort((a,b)=>b.nivel-a.nivel); return {v,e,av}; })
+    .sort((a,b)=>(b.av[0]?.nivel||0)-(a.av[0]?.nivel||0));
+  const vendidos = veh.filter(v=>v.vendido);
 
-  let html = `<div class="page-header"><div><h2>Panel general</h2>
-    <div class="subtitle">Bienvenido, ${currentUser.nombre || currentUser.username}</div></div></div>
-  <div class="content-body">`;
-
-  if (!veh.length) {
-    html += `<div class="empty"><div class="em-icon">🚗</div><p>No tienes vehículos registrados.<br>Usa el botón <strong>+ Añadir vehículo</strong>.</p></div></div>`;
-    pg.innerHTML = html; return;
-  }
-
-  const segsVencidos = veh.filter(v=>{ const s=v.seguro&&v.seguro.vencimiento; return s && new Date(s+'T12:00:00')<new Date(); }).length;
-  html += `<div class="dash-stats">
-    <div class="stat-card"><div class="sc-val">${activos}</div><div class="sc-lbl">Activos</div></div>
-    <div class="stat-card"><div class="sc-val">${veh.length}</div><div class="sc-lbl">Total flota</div></div>
-    <div class="stat-card"><div class="sc-val">${totalGasto.toLocaleString('es-ES',{style:'currency',currency:'EUR'})}</div><div class="sc-lbl">Gasto taller</div></div>
-    <div class="stat-card"><div class="sc-val" style="color:${segsVencidos>0?'var(--red)':'var(--accent)'}">${segsVencidos}</div><div class="sc-lbl">Seguros vencidos</div></div>
-  </div>`;
-
-  itvAlertas.forEach(v => {
-    const last = (v.itvs||[]).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))[0];
-    html += `<div class="itv-warning">⚠ <strong>${v.marca} ${v.modelo}</strong> (${v.matricula||'—'}) — ${last?'Última ITV: '+fmtDate(last.fecha):'Sin ITV registrada'}. Revisa si necesita ITV.</div>`;
-  });
-
-  // Mobile: cards; Desktop: table
-  const isMobile = window.innerWidth <= 480;
-
-  if (isMobile) {
-    // ── MOBILE: one card per vehicle ──
-    html += `<div style="display:flex;flex-direction:column;gap:10px">`;
-    veh.forEach(v => {
-      const fechaCompraLimit = v.fechaCompra ? new Date(v.fechaCompra+'T12:00:00') : new Date(0);
-      const kmSources2 = [
-        ...(v.itvs||[]).map(x=>({km:Number(x.km)||0,fecha:x.fecha})),
-        ...(v.talleres||[]).map(x=>({km:Number(x.km)||0,fecha:x.fecha})),
-        ...(v.historial||[]).map(x=>({km:Number(x.km)||0,fecha:x.fecha})),
-        ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0,fecha:x.fecha}))
-      ].filter(x=>x.km>0).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
-      const lkm = kmSources2.length ? fmtKm(kmSources2[0].km) : '—';
-
-      // ITV vencimiento
-      const itvV = (v.itvs||[]).filter(x=>x.vencimiento).sort((a,b)=>new Date(b.vencimiento)-new Date(a.vencimiento))[0];
-      const itvDays = itvV ? Math.round((new Date(itvV.vencimiento+'T12:00:00')-new Date())/(1000*60*60*24)) : null;
-      const itvTxtM = itvV ? `<span class="badge ${itvDays<0?'danger':itvDays<30?'danger':itvDays<90?'warn':'ok'}" style="font-size:11px">${itvDays<0?'ITV vencida':'ITV '+fmtDate(itvV.vencimiento)}</span>` : '';
-
-      // Seguro
-      const segV = v.seguro && v.seguro.vencimiento;
-      const segDays = segV ? Math.round((new Date(segV+'T12:00:00')-new Date())/(1000*60*60*24)) : null;
-      const segTxtM = segV ? `<span class="badge ${segDays<0?'danger':segDays<30?'danger':segDays<90?'warn':'ok'}" style="font-size:11px">${segDays<0?'Seguro vencido':'Seg. '+fmtDate(segV)}</span>` : '';
-
-      // KM/year for mobile card
-      let kmYearMob = '—';
-      (function() {
-        const raw2 = [
-          ...(v.itvs||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.talleres||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.historial||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0,d:new Date(x.fecha+'T12:00:00')})),
-        ].filter(p=>p.km>0&&p.d>=fechaCompraLimit);
-        const pts2=raw2.sort((a,b)=>a.d-b.d).reduce((acc,p)=>{if(!acc.length||p.km>acc[acc.length-1].km)acc.push(p);return acc;},[]);
-        if(pts2.length<2) return;
-        const now=new Date();let tw=0,wk=0;
-        for(let i=1;i<pts2.length;i++){
-          const days=(pts2[i].d-pts2[i-1].d)/(1000*60*60*24);
-          const kd=(pts2[i].km-pts2[i-1].km)/days;
-          if(days>0&&kd>0){
-            const mid=new Date((pts2[i-1].d.getTime()+pts2[i].d.getTime())/2);
-            const w=Math.exp(-0.35*(now-mid)/(1000*60*60*24*365.25))*days;
-            tw+=w;wk+=kd*w;
-          }
-        }
-        if(tw>0){
-          const lastAge=(new Date()-pts2[pts2.length-1].d)/(1000*60*60*24);
-          kmYearMob=Math.round(wk/tw*365.25).toLocaleString('es-ES')+' km/año'+(lastAge>180?'*':'');
-        }
-      })();
-
-      // Next taller for mobile card
-      let tallerMob = '—';
-      if (v.revisionKm) {
-        const rev2=Number(v.revisionKm);
-        const allKmM=[
-          ...(v.itvs||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.talleres||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.historial||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0,d:new Date(x.fecha+'T12:00:00')})),
-        ].filter(p=>p.km>0&&p.d>=fechaCompraLimit).sort((a,b)=>b.d-a.d);
-        if(allKmM.length>0){
-          const lastKmM=allKmM[0].km;
-          const tallerM=(v.talleres||[]).filter(t=>t.km&&t.fecha&&new Date(t.fecha+'T12:00:00')>=fechaCompraLimit).map(t=>({km:Number(t.km),d:new Date(t.fecha+'T12:00:00')})).sort((a,b)=>b.d-a.d);
-          const lastTM=tallerM.length?tallerM[0].km:Number(v.kmCompra)||0;
-          const baseM=Math.max(Number(v.kmCompra)||0,lastTM);
-          const nextKmM=baseM+rev2;
-          const remainM=nextKmM-lastKmM;
-          const ptsM=allKmM.slice().sort((a,b)=>a.d-b.d).reduce((acc,p)=>{if(!acc.length||p.km>acc[acc.length-1].km)acc.push(p);return acc;},[]);
-          let estM='';
-          if(ptsM.length>=2){
-            const now2=new Date();let tw2=0,wk2=0;
-            for(let i=1;i<ptsM.length;i++){
-              const d=(ptsM[i].d-ptsM[i-1].d)/(1000*60*60*24);
-              const k=(ptsM[i].km-ptsM[i-1].km)/d;
-              if(d>0&&k>0){const mid=new Date((ptsM[i-1].d.getTime()+ptsM[i].d.getTime())/2);const w=Math.exp(-0.35*(now2-mid)/(1000*60*60*24*365.25))*d;tw2+=w;wk2+=k*w;}
-            }
-            if(tw2>0){const kd=wk2/tw2;const dl=Math.round(remainM/kd);const ed=new Date();ed.setDate(ed.getDate()+dl);if(ed>now2)estM=' · '+ed.toLocaleDateString('es-ES',{month:'short',year:'numeric'});}
-          }
-          const colorM=remainM<500?'danger':remainM<(rev2*0.2)?'warn':'info';
-          tallerMob=`<span class="badge ${colorM}" style="font-size:11px">en ${fmtKm(remainM)}${estM}</span>`;
-        }
-      }
-
-      // Tyres for mobile card
-      let neuMob='';
-      const lastKmMob=kmSources2.length?kmSources2[0].km:0;
-      if(lastKmMob>0){
-        const neuI=[];
-        if(v.neuDelKmMontaje&&v.neuDelVida){const p=Math.min(100,Math.round(((lastKmMob-Number(v.neuDelKmMontaje))/Number(v.neuDelVida))*100));neuI.push({label:'Del',pct:p,remain:(Number(v.neuDelKmMontaje)+Number(v.neuDelVida))-lastKmMob});}
-        if(v.neuTrasKmMontaje&&v.neuTrasVida){const p=Math.min(100,Math.round(((lastKmMob-Number(v.neuTrasKmMontaje))/Number(v.neuTrasVida))*100));neuI.push({label:'Tras',pct:p,remain:(Number(v.neuTrasKmMontaje)+Number(v.neuTrasVida))-lastKmMob});}
-        if(neuI.length){const w=neuI.sort((a,b)=>b.pct-a.pct)[0];const bc=w.pct>=90?'danger':w.pct>=70?'warn':'ok';neuMob=`<span class="badge ${bc}" style="font-size:11px">Neum. ${w.pct}%${w.remain<0?' ⚠':''}</span>`;}
-      }
-
-      html += `<div onclick="currentVehicleId='${v.id}';renderAll();showPage('vehiculo');setMobNav('vehiculos')"
-        style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
-          <div>
-            <div style="font-weight:700;font-size:16px">${v.marca} ${v.modelo}</div>
-            <div style="font-family:'Syne';letter-spacing:1px;font-size:12px;color:var(--accent);margin-top:2px">${v.matricula||'—'} <span style="font-family:'DM Sans';letter-spacing:0;color:var(--text3);font-size:11px">${fmt(v.tipo)}</span></div>
-          </div>
-          <span class="badge ${v.vendido?'danger':'ok'}">${v.vendido?'Vendido':'Activo'}</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-          <div style="font-size:13px"><span style="font-size:11px;color:var(--text3);display:block">Últimos KM</span><strong>${lkm}</strong></div>
-          <div style="font-size:13px"><span style="font-size:11px;color:var(--text3);display:block">KM/año</span><span style="font-size:12px">${kmYearMob}</span></div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
-          ${itvTxtM}
-          ${segTxtM}
-          ${tallerMob !== '—' ? tallerMob : ''}
-          ${neuMob}
-        </div>
-        <div style="font-size:11px;color:var(--text3);margin-top:6px">› Ver ficha completa</div>
-      </div>`;
-    });
-    html += `</div>`;
-
-  } else {
-    // ── DESKTOP: full table ──
-    html += `<div class="section-block"><div class="sb-header"><h3><span class="sb-icon">◈</span> Vehículos</h3></div><div class="sb-body"><div style="overflow-x:auto">
-    <table class="hist-table"><thead><tr>
-      <th>Vehículo</th><th>Matrícula</th><th>Tipo</th><th>Últimos KM</th>
-      <th>KM/año</th><th>Próx. ITV</th><th>Próx. taller</th><th>Neumáticos</th><th>Vence seguro</th><th>Estado</th>
-    </tr></thead><tbody>`;
-
-    veh.forEach(v => {
-      const fechaCompraLimit = v.fechaCompra ? new Date(v.fechaCompra+'T12:00:00') : new Date(0);
-      const kmSources = [
-        ...(v.itvs||[]).map(x=>({km:Number(x.km)||0,fecha:x.fecha})),
-        ...(v.talleres||[]).map(x=>({km:Number(x.km)||0,fecha:x.fecha})),
-        ...(v.historial||[]).map(x=>({km:Number(x.km)||0,fecha:x.fecha})),
-        ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0,fecha:x.fecha}))
-      ].filter(x=>x.km>0).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
-      const lastKm = kmSources.length ? fmtKm(kmSources[0].km) : '—';
-
-      // KM/year weighted
-      let kmYearTxt = '—';
-      (function() {
-        const raw = [
-          ...(v.itvs||[]).map(x=>({km:Number(x.km)||0, d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.talleres||[]).map(x=>({km:Number(x.km)||0, d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.historial||[]).map(x=>({km:Number(x.km)||0, d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0, d:new Date(x.fecha+'T12:00:00')})),
-        ].filter(p=>p.km>0 && p.d>=fechaCompraLimit);
-        const pts = raw.sort((a,b)=>a.d-b.d).reduce((acc,p)=>{if(!acc.length||p.km>acc[acc.length-1].km)acc.push(p);return acc;},[]);
-        if (pts.length < 2) return;
-        const now=new Date(); let totalW=0,wmKd=0;
-        for(let i=1;i<pts.length;i++){
-          const days=(pts[i].d-pts[i-1].d)/(1000*60*60*24);
-          const kd=(pts[i].km-pts[i-1].km)/days;
-          if(days>0&&kd>0){
-            const mid=new Date((pts[i-1].d.getTime()+pts[i].d.getTime())/2);
-            const ageY=(now-mid)/(1000*60*60*24*365.25);
-            const w=Math.exp(-0.35*ageY)*days;
-            totalW+=w; wmKd+=kd*w;
-          }
-        }
-        if(totalW>0){
-          const kmYear=Math.round(wmKd/totalW*365.25);
-          const lastAge=(new Date()-pts[pts.length-1].d)/(1000*60*60*24);
-          kmYearTxt=kmYear.toLocaleString('es-ES')+' km/año'+(lastAge>180?'*':'');
-        }
-      })();
-
-      // ITV
-      const itvVenc = (v.itvs||[]).filter(x=>x.vencimiento).sort((a,b)=>new Date(b.vencimiento)-new Date(a.vencimiento))[0];
-      const itvDays = itvVenc ? Math.round((new Date(itvVenc.vencimiento+'T12:00:00')-new Date())/(1000*60*60*24)) : null;
-      const itvTxt = itvVenc ? `<span class="badge ${itvDays<0?'danger':itvDays<30?'danger':itvDays<90?'warn':'ok'}">${itvDays<0?'Vencida':fmtDate(itvVenc.vencimiento)}</span>` : '—';
-
-      // Taller
-      let tallerTxt = '—';
-      if (v.revisionKm) {
-        const rev = Number(v.revisionKm);
-        const allKmPts = [
-          ...(v.itvs||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.talleres||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.historial||[]).map(x=>({km:Number(x.km)||0,d:new Date(x.fecha+'T12:00:00')})),
-          ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0,d:new Date(x.fecha+'T12:00:00')})),
-        ].filter(p=>p.km>0&&p.d>=fechaCompraLimit).sort((a,b)=>b.d-a.d);
-        if (allKmPts.length>0) {
-          const lastKmN=allKmPts[0].km;
-          const tallerPts=(v.talleres||[]).filter(t=>t.km&&t.fecha&&new Date(t.fecha+'T12:00:00')>=fechaCompraLimit).map(t=>({km:Number(t.km),d:new Date(t.fecha+'T12:00:00')})).sort((a,b)=>b.d-a.d);
-          const lastTallerKm=tallerPts.length?tallerPts[0].km:Number(v.kmCompra)||0;
-          const kmCompraNum=Number(v.kmCompra)||0;
-          const base=Math.max(kmCompraNum,lastTallerKm);
-          const nextKm=base+rev;
-          const remain=nextKm-lastKmN;
-          const rawPts=allKmPts.slice().sort((a,b)=>a.d-b.d).reduce((acc,p)=>{if(!acc.length||p.km>acc[acc.length-1].km)acc.push(p);return acc;},[]);
-          let estDateTxt='';
-          if(rawPts.length>=2){
-            const now2=new Date();let totalW2=0,wmKmDay2=0;
-            for(let i=1;i<rawPts.length;i++){
-              const days=(rawPts[i].d-rawPts[i-1].d)/(1000*60*60*24);
-              const kd=(rawPts[i].km-rawPts[i-1].km)/days;
-              if(days>0&&kd>0){
-                const mid=new Date((rawPts[i-1].d.getTime()+rawPts[i].d.getTime())/2);
-                const ageY=(now2-mid)/(1000*60*60*24*365.25);
-                const w=Math.exp(-0.35*ageY)*days;
-                totalW2+=w;wmKmDay2+=kd*w;
-              }
-            }
-            if(totalW2>0){
-              const kmDay=wmKmDay2/totalW2;
-              const daysLeft=Math.round(remain/kmDay);
-              const estDate=new Date();estDate.setDate(estDate.getDate()+daysLeft);
-              if(estDate>new Date()) estDateTxt=' · '+estDate.toLocaleDateString('es-ES',{month:'short',year:'numeric'});
-            }
-          }
-          const color=remain<500?'danger':remain<(rev*0.2)?'warn':'info';
-          tallerTxt=`<span class="badge ${color}">en ${fmtKm(remain)}${estDateTxt}</span>`;
-        }
-      }
-
-      // Seguro
-      const segVenc=v.seguro&&v.seguro.vencimiento;
-      const segDays=segVenc?Math.round((new Date(segVenc+'T12:00:00')-new Date())/(1000*60*60*24)):null;
-      const segTxt=segVenc?`<span class="badge ${segDays<0?'danger':segDays<30?'danger':segDays<90?'warn':'ok'}">${segDays<0?'Vencido':fmtDate(segVenc)}</span>`:'—';
-
-      // Tyres
-      let neuTxt='—';
-      const lastKmNum=kmSources.length?kmSources[0].km:0;
-      if(lastKmNum>0){
-        const neuItems=[];
-        if(v.neuDelKmMontaje&&v.neuDelVida){const pct=Math.min(100,Math.round(((lastKmNum-Number(v.neuDelKmMontaje))/Number(v.neuDelVida))*100));neuItems.push({label:'Del',pct,remain:(Number(v.neuDelKmMontaje)+Number(v.neuDelVida))-lastKmNum});}
-        if(v.neuTrasKmMontaje&&v.neuTrasVida){const pct=Math.min(100,Math.round(((lastKmNum-Number(v.neuTrasKmMontaje))/Number(v.neuTrasVida))*100));neuItems.push({label:'Tras',pct,remain:(Number(v.neuTrasKmMontaje)+Number(v.neuTrasVida))-lastKmNum});}
-        if(neuItems.length){const worst=neuItems.sort((a,b)=>b.pct-a.pct)[0];const bc=worst.pct>=90?'danger':worst.pct>=70?'warn':'ok';neuTxt=`<span class="badge ${bc}">${worst.pct}%${worst.remain<0?' ⚠':''}</span>`;}
-      }
-
-      html += `<tr style="cursor:pointer" onclick="currentVehicleId='${v.id}';renderAll();showPage('vehiculo')">
-        <td><strong>${v.marca} ${v.modelo}</strong></td>
-        <td style="font-family:'Syne';letter-spacing:1px;color:var(--accent)">${fmt(v.matricula)}</td>
-        <td><span class="badge info">${fmt(v.tipo)}</span></td>
-        <td>${lastKm}</td>
-        <td style="font-size:12px;color:var(--text2)">${kmYearTxt}</td>
-        <td>${itvTxt}</td>
-        <td>${tallerTxt}</td>
-        <td>${neuTxt}</td>
-        <td>${segTxt}</td>
-        <td><span class="badge ${v.vendido?'danger':'ok'}">${v.vendido?'Vendido':'Activo'}</span></td>
-      </tr>`;
-    });
-    html += `</tbody></table></div></div></div>`;
-  }
-
-    pg.innerHTML = html;
+  let html = `<div class="page-header"><div><h2>Mis vehículos</h2></div></div><div class="content-body">`;
+  if (!veh.length) html += `<div class="empty"><p>No tienes vehículos registrados.<br>Usa el botón <strong>Añadir</strong>.</p></div>`;
+  html += `<div class="veh-grid">` + activos.map(({v,e,av}) => `
+    <button class="veh-card" onclick="abrirVehiculo('${v.id}')">
+      <span class="veh-top"><strong>${esc(v.marca)} ${esc(v.modelo)}</strong><span>${esc(v.matricula||'—')}${e.km?' · '+fmtKm(e.km):''}</span></span>
+      <span class="veh-estado" style="color:${COLOR[av[0]?.nivel||0]}">${av.length?av[0].aviso:'Todo al día'}</span>
+      ${av.length>1?`<span class="veh-extra">También: ${av.slice(1).map(f=>f.aviso).join(', ')}</span>`:''}
+    </button>`).join('') + `</div>`;
+  if (vendidos.length) html += `<details class="section-block" style="margin-top:16px"><summary class="sb-header">Vendidos (${vendidos.length})</summary><div class="sb-body">`
+    + vendidos.map(v=>`<button class="veh-card" style="margin-bottom:8px" onclick="abrirVehiculo('${v.id}')"><strong>${esc(v.marca)} ${esc(v.modelo)}</strong><span class="veh-extra">${v.fechaVenta?'Vendido el '+fmtDate(v.fechaVenta):'Vendido'}</span></button>`).join('')
+    + `</div></details>`;
+  pg.innerHTML = html + `</div>`;
 }
 
 // ================================================================
 // VEHICLE PAGE
 // ================================================================
+const abiertas = new Set();  // secciones que el usuario tiene abiertas
+
+function seccion(html, clave, titulo, resumen) {
+  if (!html) return '';
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  const body = t.content.querySelector('.sb-body');
+  const btn = t.content.querySelector('.sb-header button');
+  if (btn) { btn.style.marginBottom='12px'; body.prepend(btn); }
+  const k = currentVehicleId+':'+clave;
+  return `<details class="section-block" data-k="${k}" ${abiertas.has(k)?'open':''} ontoggle="this.open?abiertas.add(this.dataset.k):abiertas.delete(this.dataset.k)">
+    <summary class="sb-header"><span><strong>${titulo}</strong><span class="veh-extra">${resumen}</span></span></summary>${body.outerHTML}</details>`;
+}
+
 function renderVehiclePage() {
   const pg = document.getElementById('page-vehiculo');
   const v = myVehicles().find(x=>x.id===currentVehicleId);
   if (!v) { pg.innerHTML = `<div class="empty"><p>Selecciona un vehículo</p></div>`; return; }
+  const e = estado(v);
+  const linea = (...p) => p.filter(x=>x&&x!=='—').map(esc).join(' · ') || 'Sin datos';
+  const fila = (n,val,color) => `<div class="estado-fila"><span>${n}</span><strong style="color:${color||'var(--text)'}">${val}</strong></div>`;
 
   let html = `<div class="page-header">
-    <div><h2>${v.marca} ${v.modelo}</h2>
-    <div class="subtitle">${v.tipo?v.tipo+' · ':''}${v.matricula||'Sin matrícula'}
-      <span class="badge ${v.vendido?'danger':'ok'}" style="margin-left:8px">${v.vendido?'Vendido':'Activo'}</span>
-      ${!isOwner(v) ? `<span class="badge info" style="margin-left:6px">↗ Compartido contigo</span>` : ''}
-      ${isOwner(v) && (v.shares||[]).length > 0 ? `<span class="badge warn" style="margin-left:6px">↗ Compartido con ${v.shares.length} usuario${v.shares.length>1?'s':''}</span>` : ''}
-    </div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      ${!isOwner(v) ? `<span class="badge ${shareMode(v)==='editar'?'warn':'info'}" style="font-size:12px">
-        ${shareMode(v)==='editar'?'✎ Puedes editar':'👁 Solo lectura'}</span>` : ''}
+    <div><button class="volver" onclick="showPage('dashboard');setMobNav('dashboard')">‹ Mis vehículos</button>
+    <h2>${esc(v.marca)} ${esc(v.modelo)}</h2>
+    <div class="subtitle">${esc(v.matricula||'Sin matrícula')}${v.vendido?' · Vendido el '+fmtDate(v.fechaVenta):''}${!isOwner(v)?' · Compartido contigo ('+(canEdit(v)?'puedes editar':'solo lectura')+')':''}</div></div>
+    <div style="display:flex;gap:8px">
       ${canEdit(v) ? `<button class="btn small" onclick="openModal('vehiculo','${v.id}','${v.id}')">✎ Editar</button>` : ''}
       ${isOwner(v) ? `<button class="btn small danger" onclick="deleteVehicle('${v.id}')">✕ Eliminar</button>` : ''}
     </div>
-  </div><div class="content-body">`;
+  </div><div class="content-body"><div class="section-block"><div class="sb-body">`;
+  html += fila('Kilómetros', e.km ? fmtKm(e.km)+(e.kmAnio?' · '+e.kmAnio:'') : 'Sin datos');
+  if (!v.vendido) html += e.filas.map(f=>fila(f.nombre, f.valor, COLOR[f.nivel])).join('');
+  html += `</div></div>`;
 
-  html += `<div class="section-block"><div class="sb-header"><h3><span class="sb-icon">◈</span> Datos del vehículo</h3></div><div class="sb-body">
-    <div class="info-grid">
-      <div class="info-item"><div class="lbl">Tipo</div><div class="val">${fmt(v.tipo)}</div></div>
-      <div class="info-item"><div class="lbl">Marca</div><div class="val">${fmt(v.marca)}</div></div>
-      <div class="info-item"><div class="lbl">Modelo</div><div class="val">${fmt(v.modelo)}</div></div>
-      <div class="info-item"><div class="lbl">Matrícula</div><div class="val mono">${fmt(v.matricula)}</div></div>
-      <div class="info-item"><div class="lbl">Motor</div><div class="val">${fmt(v.motor)}</div></div>
-      <div class="info-item"><div class="lbl">Potencia</div><div class="val">${v.potencia?v.potencia+' CV':'—'}</div></div>
-      <div class="info-item"><div class="lbl">Revisar cada</div><div class="val">${v.revisionKm?fmtKm(v.revisionKm):'—'}</div></div>
-      <div class="info-item"><div class="lbl">Presión delantera</div><div class="val">${v.presionDel?v.presionDel+' bar':'—'}</div></div>
-      <div class="info-item"><div class="lbl">Presión trasera</div><div class="val">${v.presionTras?v.presionTras+' bar':'—'}</div></div>
-    </div></div></div>`;
+  const t = ultimo(v.talleres), i = ultimo(v.itvs), h = ultimo(v.historial), j = ultimo(v.viajes), s = v.seguro||{};
+  html += seccion(renderTalleres(v),'taller','Taller', t?linea(fmtDate(t.fecha),t.descripcion||t.taller,fmtMoney(t.importe)):'Sin entradas');
+  html += seccion(renderITVs(v),'itv','ITV', i?linea(fmtDate(i.fecha),i.lugar):'Sin ITV');
+  html += seccion(renderSeguro(v),'seguro','Seguro', linea(s.compania, s.importe?fmtMoney(s.importe)+' al año':''));
+  html += seccion(renderNeumaticos(v),'neu','Neumáticos', linea(v.presionDel&&v.presionTras?'Presión '+v.presionDel+' / '+v.presionTras+' bar':'Detalle de montaje'));
+  html += seccion(renderHistorial(v),'hist','Anotaciones', h?linea(fmtDate(h.fecha),h.nota):'Sin anotaciones');
+  html += seccion(renderViajes(v),'viajes','Viajes', j?linea(fmtDate(j.fecha),j.destino):'Sin viajes');
 
-  if (!v.vendido && isOwner(v)) {
-    html += `<div style="text-align:right;padding:0 0 4px 0">
-      <button class="btn small" onclick="openModal('venta','${v.id}')">+ Registrar venta</button>
-    </div>`;
-  }
-  if (v.vendido) {
-    html += `<div style="margin-bottom:16px;padding:10px 16px;background:rgba(232,84,71,0.08);border:1px solid rgba(232,84,71,0.2);border-radius:10px;font-size:13px;color:var(--red);display:flex;align-items:center;gap:10px">
-      <span>🔴</span><span>Vendido el ${fmtDate(v.fechaVenta)} a ${fmt(v.comprador)} · ${fmtKm(v.kmVenta)}</span>
-    </div>`;
-  }
-
-  html += renderShares(v) + renderNeumaticos(v) + renderSeguro(v) + renderTalleres(v) + renderITVs(v) + renderHistorial(v) + renderViajes(v) + renderDocsBlock(v);
-  html += `</div>`;
-  pg.innerHTML = html;
-  loadDocs(v.id);
-}
-
-// Historial de seguros. v.seguro guarda siempre una copia del vigente
-// (el de vencimiento más lejano), que es el que usan el panel y los avisos.
-function getSeguros(v) {
-  const s = v.seguro || {};
-  const list = v.seguros && v.seguros.length ? v.seguros
-    : (s.compania || s.poliza || s.vencimiento) ? [{ ...s, id: 'seg0' }] : [];
-  return [...list].sort((a,b) => (b.vencimiento||'').localeCompare(a.vencimiento||''));
-}
-
-function setSeguros(v, list) {
-  v.seguros = list;
-  const { id, ...vigente } = getSeguros({ seguros: list })[0] || {};
-  v.seguro = vigente;
-}
-
-function deleteSeguro(vehicleId, id) {
-  const v = DB.vehicles.find(x => x.id === vehicleId);
-  if (!v || !canEdit(v) || !confirm('¿Eliminar este seguro?')) return;
-  setSeguros(v, getSeguros(v).filter(x => x.id !== id));
-  saveDB(); renderAll(); showPage('vehiculo');
-}
-
-function diffSeguro(actual, previo) {
-  if (!previo || !actual.importe || !previo.importe) return '—';
-  const d = Number(actual.importe) - Number(previo.importe);
-  const pct = (d / Number(previo.importe) * 100).toLocaleString('es-ES',{maximumFractionDigits:1});
-  const sign = d > 0 ? '+' : '';
-  return `<span style="color:var(--${d>0?'red':d<0?'green':'text2'});white-space:nowrap">${sign}${fmtMoney(d)} (${sign}${pct} %)</span>`;
+  const dato = (n,x) => `<div class="info-item"><div class="lbl">${n}</div><div class="val">${esc(x)}</div></div>`;
+  const datos = `<div><div class="sb-body"><div class="info-grid">
+    ${dato('Tipo',fmt(v.tipo))}${dato('Motor',fmt(v.motor))}${dato('Potencia',v.potencia?v.potencia+' CV':'—')}
+    ${dato('Revisar cada',v.revisionKm?fmtKm(v.revisionKm):'—')}${dato('Presión delantera',v.presionDel?v.presionDel+' bar':'—')}${dato('Presión trasera',v.presionTras?v.presionTras+' bar':'—')}
+    ${v.vendido?dato('Comprador',fmt(v.comprador))+dato('KM a la venta',fmtKm(v.kmVenta)):''}
+  </div>${!v.vendido&&isOwner(v)?`<button class="btn small" style="margin-top:14px" onclick="openModal('venta','${v.id}')">+ Registrar venta</button>`:''}</div></div>`;
+  html += seccion(datos,'datos','Datos del vehículo', linea(v.motor, v.potencia?v.potencia+' CV':''));
+  const n = (v.shares||[]).length;
+  html += seccion(renderShares(v),'shares','Compartido con', n?n+' usuario'+(n>1?'s':''):'Nadie');
+  pg.innerHTML = html + `</div>`;
 }
 
 function renderSeguro(v) {
-  const list = getSeguros(v), edit = canEdit(v);
+  const s = v.seguro||{};
+  const has = s.compania||s.poliza;
   let html = `<div class="section-block"><div class="sb-header"><h3><span class="sb-icon">◉</span> Seguro</h3>
-    ${edit ? `<button class="btn small" onclick="openModal('seguro','${v.id}')">+ ${list.length?'Renovar':'Añadir'}</button>` : ''}
+    ${canEdit(v) ? `<button class="btn small" onclick="openModal('seguro','${v.id}')">✎ ${has?'Editar':'Añadir'}</button>` : ''}
   </div><div class="sb-body">`;
-  if (!list.length) return html + `<div class="empty" style="padding:20px 0"><p>Sin seguro registrado</p></div></div></div>`;
-  html += `<div style="overflow-x:auto"><table class="hist-table"><thead><tr><th>Vencimiento</th><th>Compañía</th><th>Póliza</th><th>Importe</th><th>Diferencia</th><th>Descripción</th><th></th></tr></thead><tbody>`;
-  list.forEach((s,i) => {
-    let estado = '';
-    if (i === 0 && s.vencimiento) {
-      const dl = Math.round((new Date(s.vencimiento+'T12:00:00') - new Date())/86400000);
-      estado = `<br><span class="badge ${dl<30?'danger':dl<90?'warn':'ok'}">${dl<0?'Vencido':'Vigente, '+dl+'d'}</span>`;
-    }
-    html += `<tr><td class="date">${fmtDate(s.vencimiento)}${estado}</td>
-      <td>${esc(fmt(s.compania))}</td><td>${esc(fmt(s.poliza))}</td>
-      <td class="amount">${fmtMoney(s.importe || null)}</td><td>${diffSeguro(s, list[i+1])}</td>
-      <td class="desc">${esc(fmt(s.descripcion))}</td>
-      <td style="white-space:nowrap">${edit ? `<button class="btn small" aria-label="Editar" onclick="openModal('seguro','${v.id}','${s.id}')">✎</button>
-        <button class="btn small danger" aria-label="Eliminar" onclick="deleteSeguro('${v.id}','${s.id}')">✕</button>` : ''}</td></tr>`;
-  });
-  return html + `</tbody></table></div></div></div>`;
+  if (!has) { html += `<div class="empty" style="padding:20px 0"><p>Sin seguro registrado</p></div>`; }
+  else {
+    const exp = s.vencimiento ? new Date(s.vencimiento+'T12:00:00') : null;
+    const dl = exp ? Math.round((exp-new Date())/(1000*60*60*24)) : null;
+    html += `<div class="info-grid">
+      <div class="info-item"><div class="lbl">Compañía</div><div class="val">${fmt(s.compania)}</div></div>
+      <div class="info-item"><div class="lbl">Póliza</div><div class="val">${fmt(s.poliza)}</div></div>
+      <div class="info-item"><div class="lbl">Vencimiento</div><div class="val">${fmtDate(s.vencimiento)}${dl!==null?` <span class="badge ${dl<30?'danger':dl<90?'warn':'ok'}">${dl<0?'Vencido':dl+'d'}</span>`:''}</div></div>
+      <div class="info-item"><div class="lbl">Importe</div><div class="val">${fmtMoney(s.importe)}</div></div>
+    </div>${s.descripcion?`<div style="margin-top:12px;padding:12px;background:var(--bg3);border-radius:8px;font-size:13px;color:var(--text2)">${s.descripcion}</div>`:''}`;
+  }
+  return html+'</div></div>';
 }
 
 function renderTalleres(v) {
@@ -1304,7 +1085,7 @@ function renderHistorial(v) {
           <button class="btn small danger" onclick="deleteItem('historial','${v.id}','${h.id}')">✕</button>` : ''}
         </td></tr>`;
     });
-    html += `</tbody></table>`;
+    html += `</tbody></table></div>`;
   }
   return html+'</div></div>';
 }
@@ -1558,11 +1339,8 @@ function openModal(type, vehicleId, itemId) {
     title.textContent = 'Registrar venta';
     body.innerHTML = buildVentaForm(v||{});
   } else if (type==='seguro') {
-    title.textContent = editId ? 'Editar seguro' : 'Nuevo seguro';
-    const list = v ? getSeguros(v) : [];
-    const last = list[0] || {};
-    body.innerHTML = buildSeguroForm(editId ? list.find(x=>x.id===editId) || {}
-      : { compania: last.compania, poliza: last.poliza, importe: last.importe });
+    title.textContent = 'Seguro del vehículo';
+    body.innerHTML = buildSeguroForm(v?.seguro||{});
   } else if (type==='taller') {
     title.textContent = editId?'Editar entrada taller':'Nueva entrada taller';
     const et = editId ? (v?.talleres||[]).find(x=>x.id===editId) : {};
@@ -1599,13 +1377,12 @@ function openModal(type, vehicleId, itemId) {
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
-  modalType = null; editId = null; subItems = []; pendingDoc = null;
+  modalType = null; editId = null; subItems = [];
 }
 
 function val(id) { const el=document.getElementById(id); return el?el.value:''; }
 
 async function saveModal() {
-  if (modalType==='doc') return uploadDoc();
   const v = myVehicles().find(x=>x.id===currentVehicleId);
 
   if (modalType==='vehiculo') {
@@ -1638,7 +1415,6 @@ async function saveModal() {
         obj.viajes=DB.vehicles[idx].viajes||[];
         obj.shares=DB.vehicles[idx].shares||[];
         obj.seguro=DB.vehicles[idx].seguro||{};
-        obj.seguros=DB.vehicles[idx].seguros||[];
         // venta fields now come from the form directly via obj
         DB.vehicles[idx]=obj;
       }
@@ -1647,10 +1423,7 @@ async function saveModal() {
     v.vendido=true; v.fechaVenta=val('vt-fecha'); v.kmVenta=val('vt-km');
     v.comprador=val('vt-comprador'); v.notasVenta=val('vt-notas');
   } else if (modalType==='seguro' && v) {
-    if (!val('s-vencimiento')) { alert('La fecha de vencimiento es obligatoria'); return; }
-    const obj={id:editId||uid(),compania:val('s-compania'),poliza:val('s-poliza'),vencimiento:val('s-vencimiento'),importe:val('s-importe'),descripcion:val('s-descripcion')};
-    const list = getSeguros(v);
-    setSeguros(v, editId ? list.map(x => x.id===editId ? obj : x) : [...list, obj]);
+    v.seguro={compania:val('s-compania'),poliza:val('s-poliza'),vencimiento:val('s-vencimiento'),importe:val('s-importe'),descripcion:val('s-descripcion')};
   } else if (modalType==='taller' && v) {
     if (!v.talleres) v.talleres=[];
     const obj={id:editId||uid(),fecha:val('t-fecha'),taller:val('t-taller'),km:val('t-km'),importe:val('t-importe'),descripcion:val('t-descripcion'),items:subItems.filter(i=>i.concepto)};
@@ -1689,7 +1462,6 @@ function deleteVehicle(id) {
   if (!confirm('¿Eliminar este vehículo y todos sus datos?')) return;
   DB.vehicles = DB.vehicles.filter(x=>x.id!==id);
   currentVehicleId = null;
-  deleteVehicleDocs(id);
   saveDB(); renderAll(); showPage('dashboard');
 }
 
@@ -2107,167 +1879,6 @@ function renderSubItems() {
     </div>`;
   });
   c.innerHTML = html;
-}
-
-// ================================================================
-// DOCUMENTOS (fuera de /db para no cargarlos con el resto)
-// /docsMeta/{vehiculo}/{doc}  datos de la lista
-// /docsData/{doc}             contenido en base64, troceado
-// ================================================================
-const DOC_MAX = 20 * 1024 * 1024;
-const DOC_CHUNK = 5000000;
-let pendingDoc = null;
-const docList = {};          // datos cargados, por id de documento
-const docCache = new Map();  // contenido ya descargado en esta sesión
-
-function esc(t) { return String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
-function fmtSize(b) {
-  return b < 1048576 ? Math.max(1, Math.round(b/1024)) + ' KB'
-    : (b/1048576).toLocaleString('es-ES',{maximumFractionDigits:1}) + ' MB';
-}
-
-function renderDocsBlock(v) {
-  const pick = (label, attrs) => `<label class="btn small">${label}<input type="file" ${attrs} hidden onchange="pickDoc(this,'${v.id}')"></label>`;
-  return `<div class="section-block"><div class="sb-header"><h3><span class="sb-icon">◉</span> Documentos</h3>
-    ${canEdit(v) ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
-      ${pick('📷 Hacer foto','accept="image/*" capture="environment"')}
-      ${pick('+ Elegir archivo','accept="image/*,application/pdf"')}</div>` : ''}
-  </div><div class="sb-body" id="docs-body">Cargando documentos…</div></div>`;
-}
-
-async function loadDocs(vehicleId) {
-  const box = document.getElementById('docs-body');
-  try {
-    const raw = await dbFetch(`/docsMeta/${vehicleId}.json`);
-    if (vehicleId !== currentVehicleId || !box.isConnected) return;
-    const docs = Object.values(raw || {}).sort((a,b) => b.ts.localeCompare(a.ts));
-    const edit = canEdit(DB.vehicles.find(x => x.id === vehicleId));
-    if (!docs.length) { box.innerHTML = '<div class="empty" style="padding:20px 0"><p>Sin documentos</p></div>'; return; }
-    box.innerHTML = docs.map(d => {
-      docList[d.id] = d;
-      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="flex:1;min-width:180px"><strong>${esc(d.descripcion)}</strong>
-          <div style="font-size:12px;color:var(--text2)">Subido por ${esc(d.username)} el ${new Date(d.ts).toLocaleDateString('es-ES')}, ${fmtSize(d.size)}</div></div>
-        <div style="display:flex;gap:6px">
-          <button class="btn small" onclick="viewDoc('${d.id}')">Ver</button>
-          <button class="btn small" onclick="downloadDoc('${d.id}')">Descargar</button>
-          ${edit ? `<button class="btn small danger" aria-label="Borrar" onclick="deleteDoc('${vehicleId}','${d.id}')">✕</button>` : ''}
-        </div></div>`;
-    }).join('');
-  } catch(e) { box.textContent = 'No se han podido cargar los documentos. Vuelve a abrir la ficha.'; }
-}
-
-async function shrinkImage(file) {
-  const img = new Image(), url = URL.createObjectURL(file);
-  img.src = url;
-  try {
-    await img.decode();
-    const k = Math.min(1, 2000 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
-    const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height);
-    g.drawImage(img,0,0,c.width,c.height);
-    return await new Promise(r => c.toBlob(r,'image/jpeg',0.8));
-  } finally { URL.revokeObjectURL(url); }
-}
-
-async function pickDoc(input, vehicleId) {
-  let file = input.files[0];
-  input.value = '';
-  if (!file) return;
-  try {
-    if (file.type.startsWith('image/')) file = await shrinkImage(file);
-    else if (file.type !== 'application/pdf') { alert('Solo se admiten fotos y PDF'); return; }
-  } catch(e) { alert('No se ha podido leer la imagen. Prueba con un JPG o PNG.'); return; }
-  if (file.size > DOC_MAX) { alert(`El archivo ocupa ${fmtSize(file.size)} y el máximo son 20 MB`); return; }
-  pendingDoc = { vehicleId, blob: file };
-  modalType = 'doc';
-  document.getElementById('modal-title').textContent = 'Nuevo documento';
-  document.getElementById('modal-save-btn').style.display = '';
-  document.getElementById('modal-body').innerHTML = `<div class="form-group">
-    <label>Descripción (${fmtSize(file.size)})</label>
-    <input id="doc-desc" placeholder="Póliza 2027, manual de usuario…"></div>`;
-  document.getElementById('modal-overlay').classList.add('open');
-}
-
-async function uploadDoc() {
-  const descripcion = val('doc-desc').trim();
-  if (!descripcion) { alert('Escribe una descripción'); return; }
-  const { vehicleId, blob } = pendingDoc;
-  if (!canEdit(DB.vehicles.find(x => x.id === vehicleId))) return;
-  const id = uid(), btn = document.getElementById('modal-save-btn');
-  btn.disabled = true;
-  showLoading('Subiendo documento…');
-  try {
-    const b64 = await new Promise((ok, ko) => {
-      const r = new FileReader();
-      r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko;
-      r.readAsDataURL(blob);
-    });
-    for (let i = 0; i*DOC_CHUNK < b64.length; i++)
-      await dbFetch(`/docsData/${id}/c${i}.json`, 'PUT', b64.slice(i*DOC_CHUNK, (i+1)*DOC_CHUNK));
-    await dbFetch(`/docsMeta/${vehicleId}/${id}.json`, 'PUT',
-      { id, descripcion, username: currentUser.username, ts: tsNow(), size: blob.size, type: blob.type });
-    closeModal();
-    loadDocs(vehicleId);
-  } catch(e) {
-    dbFetch(`/docsData/${id}.json`, 'DELETE').catch(() => {});
-    alert('No se ha podido subir el documento. Revisa la conexión y pulsa Guardar otra vez.');
-  } finally { btn.disabled = false; hideLoading(); }
-}
-
-async function getDocBlob(id) {
-  if (docCache.has(id)) return docCache.get(id);
-  showLoading('Descargando documento…');
-  try {
-    const parts = await dbFetch(`/docsData/${id}.json`);
-    const b64 = Object.keys(parts).sort((a,b) => a.slice(1)-b.slice(1)).map(k => parts[k]).join('');
-    const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: docList[id].type });
-    docCache.set(id, blob);
-    return blob;
-  } catch(e) { alert('No se ha podido descargar el documento'); return null; }
-  finally { hideLoading(); }
-}
-
-async function viewDoc(id) {
-  const blob = await getDocBlob(id);
-  if (!blob) return;
-  const url = URL.createObjectURL(blob);
-  document.getElementById('modal-title').textContent = docList[id].descripcion;
-  document.getElementById('modal-save-btn').style.display = 'none';
-  document.getElementById('modal-body').innerHTML = blob.type.startsWith('image/')
-    ? `<img src="${url}" alt="" style="max-width:100%;display:block;margin:auto">`
-    : `<a class="btn primary" href="${url}" target="_blank" style="text-decoration:none">Abrir PDF</a>`;
-  document.getElementById('modal-overlay').classList.add('open');
-}
-
-async function downloadDoc(id) {
-  const blob = await getDocBlob(id);
-  if (!blob) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = docList[id].descripcion.replace(/[\\/:*?"<>|]/g,'-') + (blob.type === 'application/pdf' ? '.pdf' : '.jpg');
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-}
-
-async function deleteDoc(vehicleId, id) {
-  if (!canEdit(DB.vehicles.find(x => x.id === vehicleId)) || !confirm('¿Borrar este documento?')) return;
-  try {
-    await dbFetch(`/docsMeta/${vehicleId}/${id}.json`, 'DELETE');
-    await dbFetch(`/docsData/${id}.json`, 'DELETE');
-    docCache.delete(id);
-  } catch(e) { alert('No se ha podido borrar el documento'); }
-  loadDocs(vehicleId);
-}
-
-async function deleteVehicleDocs(vehicleId) {
-  try {
-    const raw = await dbFetch(`/docsMeta/${vehicleId}.json`);
-    for (const id of Object.keys(raw || {})) await dbFetch(`/docsData/${id}.json`, 'DELETE');
-    await dbFetch(`/docsMeta/${vehicleId}.json`, 'DELETE');
-  } catch(e) { console.error('No se borraron los documentos', e); }
 }
 
 // ================================================================
