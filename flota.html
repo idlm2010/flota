@@ -1176,24 +1176,57 @@ function renderVehiclePage() {
   loadDocs(v.id);
 }
 
+// Historial de seguros. v.seguro guarda siempre una copia del vigente
+// (el de vencimiento más lejano), que es el que usan el panel y los avisos.
+function getSeguros(v) {
+  const s = v.seguro || {};
+  const list = v.seguros && v.seguros.length ? v.seguros
+    : (s.compania || s.poliza || s.vencimiento) ? [{ ...s, id: 'seg0' }] : [];
+  return [...list].sort((a,b) => (b.vencimiento||'').localeCompare(a.vencimiento||''));
+}
+
+function setSeguros(v, list) {
+  v.seguros = list;
+  const { id, ...vigente } = getSeguros({ seguros: list })[0] || {};
+  v.seguro = vigente;
+}
+
+function deleteSeguro(vehicleId, id) {
+  const v = DB.vehicles.find(x => x.id === vehicleId);
+  if (!v || !canEdit(v) || !confirm('¿Eliminar este seguro?')) return;
+  setSeguros(v, getSeguros(v).filter(x => x.id !== id));
+  saveDB(); renderAll(); showPage('vehiculo');
+}
+
+function diffSeguro(actual, previo) {
+  if (!previo || !actual.importe || !previo.importe) return '—';
+  const d = Number(actual.importe) - Number(previo.importe);
+  const pct = (d / Number(previo.importe) * 100).toLocaleString('es-ES',{maximumFractionDigits:1});
+  const sign = d > 0 ? '+' : '';
+  return `<span style="color:var(--${d>0?'red':d<0?'green':'text2'});white-space:nowrap">${sign}${fmtMoney(d)} (${sign}${pct} %)</span>`;
+}
+
 function renderSeguro(v) {
-  const s = v.seguro||{};
-  const has = s.compania||s.poliza;
+  const list = getSeguros(v), edit = canEdit(v);
   let html = `<div class="section-block"><div class="sb-header"><h3><span class="sb-icon">◉</span> Seguro</h3>
-    ${canEdit(v) ? `<button class="btn small" onclick="openModal('seguro','${v.id}')">✎ ${has?'Editar':'Añadir'}</button>` : ''}
+    ${edit ? `<button class="btn small" onclick="openModal('seguro','${v.id}')">+ ${list.length?'Renovar':'Añadir'}</button>` : ''}
   </div><div class="sb-body">`;
-  if (!has) { html += `<div class="empty" style="padding:20px 0"><p>Sin seguro registrado</p></div>`; }
-  else {
-    const exp = s.vencimiento ? new Date(s.vencimiento+'T12:00:00') : null;
-    const dl = exp ? Math.round((exp-new Date())/(1000*60*60*24)) : null;
-    html += `<div class="info-grid">
-      <div class="info-item"><div class="lbl">Compañía</div><div class="val">${fmt(s.compania)}</div></div>
-      <div class="info-item"><div class="lbl">Póliza</div><div class="val">${fmt(s.poliza)}</div></div>
-      <div class="info-item"><div class="lbl">Vencimiento</div><div class="val">${fmtDate(s.vencimiento)}${dl!==null?` <span class="badge ${dl<30?'danger':dl<90?'warn':'ok'}">${dl<0?'Vencido':dl+'d'}</span>`:''}</div></div>
-      <div class="info-item"><div class="lbl">Importe</div><div class="val">${fmtMoney(s.importe)}</div></div>
-    </div>${s.descripcion?`<div style="margin-top:12px;padding:12px;background:var(--bg3);border-radius:8px;font-size:13px;color:var(--text2)">${s.descripcion}</div>`:''}`;
-  }
-  return html+'</div></div>';
+  if (!list.length) return html + `<div class="empty" style="padding:20px 0"><p>Sin seguro registrado</p></div></div></div>`;
+  html += `<div style="overflow-x:auto"><table class="hist-table"><thead><tr><th>Vencimiento</th><th>Compañía</th><th>Póliza</th><th>Importe</th><th>Diferencia</th><th>Descripción</th><th></th></tr></thead><tbody>`;
+  list.forEach((s,i) => {
+    let estado = '';
+    if (i === 0 && s.vencimiento) {
+      const dl = Math.round((new Date(s.vencimiento+'T12:00:00') - new Date())/86400000);
+      estado = `<br><span class="badge ${dl<30?'danger':dl<90?'warn':'ok'}">${dl<0?'Vencido':'Vigente, '+dl+'d'}</span>`;
+    }
+    html += `<tr><td class="date">${fmtDate(s.vencimiento)}${estado}</td>
+      <td>${esc(fmt(s.compania))}</td><td>${esc(fmt(s.poliza))}</td>
+      <td class="amount">${fmtMoney(s.importe || null)}</td><td>${diffSeguro(s, list[i+1])}</td>
+      <td class="desc">${esc(fmt(s.descripcion))}</td>
+      <td style="white-space:nowrap">${edit ? `<button class="btn small" aria-label="Editar" onclick="openModal('seguro','${v.id}','${s.id}')">✎</button>
+        <button class="btn small danger" aria-label="Eliminar" onclick="deleteSeguro('${v.id}','${s.id}')">✕</button>` : ''}</td></tr>`;
+  });
+  return html + `</tbody></table></div></div></div>`;
 }
 
 function renderTalleres(v) {
@@ -1525,8 +1558,11 @@ function openModal(type, vehicleId, itemId) {
     title.textContent = 'Registrar venta';
     body.innerHTML = buildVentaForm(v||{});
   } else if (type==='seguro') {
-    title.textContent = 'Seguro del vehículo';
-    body.innerHTML = buildSeguroForm(v?.seguro||{});
+    title.textContent = editId ? 'Editar seguro' : 'Nuevo seguro';
+    const list = v ? getSeguros(v) : [];
+    const last = list[0] || {};
+    body.innerHTML = buildSeguroForm(editId ? list.find(x=>x.id===editId) || {}
+      : { compania: last.compania, poliza: last.poliza, importe: last.importe });
   } else if (type==='taller') {
     title.textContent = editId?'Editar entrada taller':'Nueva entrada taller';
     const et = editId ? (v?.talleres||[]).find(x=>x.id===editId) : {};
@@ -1602,6 +1638,7 @@ async function saveModal() {
         obj.viajes=DB.vehicles[idx].viajes||[];
         obj.shares=DB.vehicles[idx].shares||[];
         obj.seguro=DB.vehicles[idx].seguro||{};
+        obj.seguros=DB.vehicles[idx].seguros||[];
         // venta fields now come from the form directly via obj
         DB.vehicles[idx]=obj;
       }
@@ -1610,7 +1647,10 @@ async function saveModal() {
     v.vendido=true; v.fechaVenta=val('vt-fecha'); v.kmVenta=val('vt-km');
     v.comprador=val('vt-comprador'); v.notasVenta=val('vt-notas');
   } else if (modalType==='seguro' && v) {
-    v.seguro={compania:val('s-compania'),poliza:val('s-poliza'),vencimiento:val('s-vencimiento'),importe:val('s-importe'),descripcion:val('s-descripcion')};
+    if (!val('s-vencimiento')) { alert('La fecha de vencimiento es obligatoria'); return; }
+    const obj={id:editId||uid(),compania:val('s-compania'),poliza:val('s-poliza'),vencimiento:val('s-vencimiento'),importe:val('s-importe'),descripcion:val('s-descripcion')};
+    const list = getSeguros(v);
+    setSeguros(v, editId ? list.map(x => x.id===editId ? obj : x) : [...list, obj]);
   } else if (modalType==='taller' && v) {
     if (!v.talleres) v.talleres=[];
     const obj={id:editId||uid(),fecha:val('t-fecha'),taller:val('t-taller'),km:val('t-km'),importe:val('t-importe'),descripcion:val('t-descripcion'),items:subItems.filter(i=>i.concepto)};
