@@ -860,7 +860,8 @@ function estado(v) {
   const desde = v.fechaCompra ? new Date(v.fechaCompra+'T12:00:00') : new Date(0);
   const regs = [
     ...[...(v.itvs||[]),...(v.talleres||[]),...(v.historial||[])].map(x=>({km:Number(x.km)||0,f:x.fecha})),
-    ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0,f:x.fecha}))
+    ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0,f:x.fecha})),
+    ...(v.neumaticos||[]).map(x=>({km:Number(x.km)||0,f:x.fecha}))
   ].filter(p=>p.km>0&&p.f).map(p=>({km:p.km,d:new Date(p.f+'T12:00:00')})).sort((a,b)=>a.d-b.d);
   const pts = regs.filter(p=>p.d>=desde).reduce((a,p)=>{if(!a.length||p.km>a[a.length-1].km)a.push(p);return a;},[]);
   const km = regs.length ? regs[regs.length-1].km : 0;
@@ -888,13 +889,11 @@ function estado(v) {
     fecha('Seguro', v.seguro.vencimiento, 'vencido');
   }
 
-  const neu = [['Del','delanteros'],['Tras','traseros']].map(([k,n])=>{
-    const m=Number(v['neu'+k+'KmMontaje']), vida=Number(v['neu'+k+'Vida']);
-    return m && vida && kmCalc ? {n, pct:Math.max(0,Math.min(100,Math.round((kmCalc-m)/vida*100))), falta:m+vida-kmCalc} : null;
-  }).filter(Boolean).sort((a,b)=>b.pct-a.pct)[0];
+  const neu = Object.entries(montados(v)).filter(([r,n])=>r!=='R'&&n.kmEsperados&&kmCalc).map(([r,n])=>(
+    {n:RUEDA[r], pct:Math.max(0,Math.round((kmCalc-n.km)/n.kmEsperados*100)), falta:Number(n.km)+Number(n.kmEsperados)-kmCalc})).sort((a,b)=>b.pct-a.pct)[0];
   if (neu) filas.push({nombre:'Neumáticos', nivel:neu.pct>=90?2:neu.pct>=70?1:0,
-    valor: neu.falta>0 ? neu.pct+' % usados ('+neu.n+'), quedan '+fmtKm(neu.falta) : 'Cambiar los '+neu.n,
-    aviso: neu.falta>0 ? 'Neumáticos al '+neu.pct+' %' : 'Cambiar neumáticos '+neu.n});
+    valor: neu.falta>0 ? neu.pct+' % usados, quedan '+fmtKm(neu.falta) : 'Cambio necesario ('+neu.n+')',
+    aviso: neu.falta>0 ? 'Neumáticos al '+neu.pct+' %' : 'Cambiar neumáticos'});
 
   const rev = Number(v.revisionKm);
   if (rev && kmCalc) {
@@ -975,7 +974,8 @@ function renderVehiclePage() {
   html += seccion(renderTalleres(v),'taller','Taller', t?linea(fmtDate(t.fecha),t.descripcion||t.taller,fmtMoney(t.importe)):'Sin entradas');
   html += seccion(renderITVs(v),'itv','ITV', i?linea(fmtDate(i.fecha),i.lugar):'Sin ITV');
   html += seccion(renderSeguro(v),'seguro','Seguro', linea(s.compania, s.importe?fmtMoney(s.importe)+' al año':''));
-  html += seccion(renderNeumaticos(v),'neu','Neumáticos', linea(v.presionDel&&v.presionTras?'Presión '+v.presionDel+' / '+v.presionTras+' bar':'Detalle de montaje'));
+  const un = getNeus(v)[0];
+  html += seccion(renderNeumaticos(v),'neu','Neumáticos', un?linea(un.fecha?fmtDate(un.fecha):'',un.descripcion||POS[un.pos][0]):'Sin registros');
   html += seccion(renderHistorial(v),'hist','Anotaciones', h?linea(fmtDate(h.fecha),h.nota):'Sin anotaciones');
   html += seccion(renderViajes(v),'viajes','Viajes', j?linea(fmtDate(j.fecha),j.destino):'Sin viajes');
 
@@ -1166,85 +1166,76 @@ function renderViajes(v) {
 }
 
 // ================================================================
-// NEUMATICOS
+// NEUMATICOS (historial)
 // ================================================================
+const POS = {del2:['2 delanteros',['DI','DD']], delD:['Delantero derecho',['DD']], delI:['Delantero izquierdo',['DI']],
+  tras2:['2 traseros',['TI','TD']], trasI:['Trasero izquierdo',['TI']], trasD:['Trasero derecho',['TD']], rep:['Repuesto',['R']]};
+const RUEDA = {DI:'Del. izq.',DD:'Del. der.',TI:'Tras. izq.',TD:'Tras. der.',R:'Repuesto'};
+
+// Si el vehículo aún no tiene historial, convierte los datos antiguos
+function getNeus(v) {
+  const list = v.neumaticos && v.neumaticos.length ? v.neumaticos
+    : [['Del','del2'],['Tras','tras2']].filter(([k])=>v['neu'+k+'KmMontaje'])
+      .map(([k,pos])=>({id:'ant'+k,pos,fecha:'',lugar:'',descripcion:'',km:v['neu'+k+'KmMontaje'],kmEsperados:v['neu'+k+'Vida'],importe:''}));
+  return [...list].sort((a,b)=>Number(b.km)-Number(a.km) || (b.fecha||'').localeCompare(a.fecha||''));
+}
+// Qué registro está montado ahora en cada rueda (el de más km)
+function montados(v) {
+  const m = {};
+  getNeus(v).forEach(n => (POS[n.pos]?.[1]||[]).forEach(r => { if(!m[r]) m[r]=n; }));
+  return m;
+}
+function setNeus(v, list) {
+  v.neumaticos = list;
+  v.neuDelKmMontaje = v.neuDelVida = v.neuTrasKmMontaje = v.neuTrasVida = '';
+}
+function deleteNeu(vehicleId, id) {
+  const v = DB.vehicles.find(x=>x.id===vehicleId);
+  if (!v || !canEdit(v) || !confirm('¿Eliminar este registro? La entrada de Taller, si la hay, no se borra.')) return;
+  setNeus(v, getNeus(v).filter(x=>x.id!==id));
+  saveDB(); renderAll(); showPage('vehiculo');
+}
+
 function renderNeumaticos(v) {
-  const hasDel  = v.neuDelKmMontaje  && v.neuDelVida;
-  const hasTras = v.neuTrasKmMontaje && v.neuTrasVida;
-  if (!hasDel && !hasTras) return '';
-
-  // Get last known km and km/day rate (same logic as dashboard)
-  const fechaCompraLimit = v.fechaCompra ? new Date(v.fechaCompra+'T12:00:00') : new Date(0);
-  const allPts = [
-    ...(v.itvs||[]).map(x=>({km:Number(x.km)||0, d:new Date(x.fecha+'T12:00:00')})),
-    ...(v.talleres||[]).map(x=>({km:Number(x.km)||0, d:new Date(x.fecha+'T12:00:00')})),
-    ...(v.historial||[]).map(x=>({km:Number(x.km)||0, d:new Date(x.fecha+'T12:00:00')})),
-    ...(v.viajes||[]).map(x=>({km:Number(x.kmSalida)||0, d:new Date(x.fecha+'T12:00:00')})),
-  ].filter(p=>p.km>0 && p.d>=fechaCompraLimit).sort((a,b)=>a.d-b.d)
-   .reduce((acc,p)=>{ if(!acc.length||p.km>acc[acc.length-1].km) acc.push(p); return acc; },[]);
-
-  const lastKm = allPts.length ? allPts[allPts.length-1].km : 0;
-
-  // Weighted km/day
-  let kmDay = 0;
-  if (allPts.length >= 2) {
-    const now = new Date(); let totalW=0, wmKd=0;
-    for (let i=1;i<allPts.length;i++){
-      const days=(allPts[i].d-allPts[i-1].d)/(1000*60*60*24);
-      const kd=(allPts[i].km-allPts[i-1].km)/days;
-      if(days>0&&kd>0){
-        const mid=new Date((allPts[i-1].d.getTime()+allPts[i].d.getTime())/2);
-        const ageY=(now-mid)/(1000*60*60*24*365.25);
-        const w=Math.exp(-0.35*ageY)*days;
-        totalW+=w; wmKd+=kd*w;
-      }
+  const list = getNeus(v), m = montados(v), edit = canEdit(v), km = estado(v).km;
+  const activos = list.filter(n=>Object.values(m).includes(n));
+  const tarjeta = (n, actual) => {
+    const ruedas = POS[n.pos]?.[1] || [];
+    let uso = '';
+    if (actual && n.pos!=='rep' && km && n.kmEsperados) {
+      const hechos = Math.max(0, km-n.km), pct = Math.round(hechos/n.kmEsperados*100);
+      uso = `<strong style="color:${COLOR[pct>=90?2:pct>=70?1:0]}">${fmtKm(hechos)} de ${fmtKm(n.kmEsperados)} (${pct} %)</strong>`;
+    } else if (!actual) {
+      // duró hasta el primer cambio posterior en cualquiera de sus ruedas
+      const sig = list.slice(0,list.indexOf(n)).reverse().find(x=>(POS[x.pos]?.[1]||[]).some(r=>ruedas.includes(r)));
+      if (sig && n.pos!=='rep') uso = `<span>Duró ${fmtKm(sig.km-n.km)}${n.kmEsperados?' de '+fmtKm(n.kmEsperados)+' esperados':''}</span>`;
     }
-    if(totalW>0) kmDay=wmKd/totalW;
-  }
-
-  function neuCard(label, kmMontaje, vida) {
-    const montaje = Number(kmMontaje);
-    const vidaKm  = Number(vida);
-    const cambioKm = montaje + vidaKm;
-    const usado   = lastKm - montaje;
-    const remain  = cambioKm - lastKm;
-    const pct     = Math.min(100, Math.max(0, Math.round((usado/vidaKm)*100)));
-    const color   = pct>=90?'var(--red)':pct>=70?'var(--orange)':'var(--green)';
-    const badgeClass = pct>=90?'danger':pct>=70?'warn':'ok';
-
-    let estDateTxt = '';
-    if (kmDay > 0 && remain > 0) {
-      const daysLeft = Math.round(remain/kmDay);
-      const estDate = new Date(); estDate.setDate(estDate.getDate()+daysLeft);
-      estDateTxt = estDate.toLocaleDateString('es-ES',{month:'short',year:'numeric'});
-    }
-
-    return `<div style="flex:1;min-width:200px;background:var(--bg3);border-radius:10px;padding:14px 16px">
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px">${label}</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <span style="font-size:13px">${remain>0?'Faltan <strong>'+fmtKm(remain)+'</strong>':'<strong style=\"color:var(--red)\">Cambio necesario</strong>'}</span>
-        <span class="badge ${badgeClass}">${pct}% usado</span>
-      </div>
-      <div style="background:var(--bg4);border-radius:4px;height:6px;overflow:hidden;margin-bottom:8px">
-        <div style="height:100%;width:${pct}%;background:${color};border-radius:4px;transition:width 0.3s"></div>
-      </div>
-      <div style="font-size:12px;color:var(--text2);display:flex;justify-content:space-between">
-        <span>Montado: ${fmtKm(montaje)}</span>
-        ${estDateTxt ? `<span>Cambio est.: <strong style="color:var(--text)">${estDateTxt}</strong></span>` : ''}
-      </div>
-    </div>`;
-  }
-
-  let html = `<div class="section-block"><div class="sb-header">
-    <h3><span class="sb-icon">◉</span> Neumáticos</h3>
-    ${canEdit(v)?`<button class="btn small" onclick="openModal('vehiculo','${v.id}','${v.id}')">✎ Actualizar</button>`:''}
-  </div><div class="sb-body">
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
-      ${hasDel  ? neuCard('Delantero', v.neuDelKmMontaje,  v.neuDelVida)  : ''}
-      ${hasTras ? neuCard('Trasero',   v.neuTrasKmMontaje, v.neuTrasVida) : ''}
-    </div>
+    const donde = actual ? ruedas.filter(r=>m[r]===n).map(r=>RUEDA[r]).join(', ') : POS[n.pos]?.[0];
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+      <div class="veh-extra">${donde}</div><strong>${esc(n.descripcion||'Sin descripción')}</strong>
+      <span class="veh-extra">${[n.fecha?fmtDate(n.fecha):'', esc(n.lugar), fmtKm(n.km), n.importe?fmtMoney(n.importe):''].filter(Boolean).join(' · ')}</span>${uso}
+      ${edit?`<div style="margin-top:6px;display:flex;gap:6px"><button class="btn small" aria-label="Editar" onclick="openModal('neu','${v.id}','${n.id}')">✎</button>
+      <button class="btn small danger" aria-label="Eliminar" onclick="deleteNeu('${v.id}','${n.id}')">✕</button></div>`:''}</div>`;
+  };
+  const viejos = list.filter(n=>!activos.includes(n));
+  return `<div class="section-block"><div class="sb-header"><h3>Neumáticos</h3>
+    ${edit?`<button class="btn small" onclick="openModal('neu','${v.id}')">+ Añadir</button>`:''}</div><div class="sb-body">
+    ${activos.map(n=>tarjeta(n,true)).join('') || '<div class="empty" style="padding:20px 0"><p>Sin neumáticos registrados</p></div>'}
+    ${viejos.length?`<details style="margin-top:12px"><summary style="cursor:pointer">Anteriores (${viejos.length})</summary>${viejos.map(n=>tarjeta(n,false)).join('')}</details>`:''}
   </div></div>`;
-  return html;
+}
+
+function buildNeuForm(e, v, nuevo) {
+  const moto = v.tipo==='Moto';
+  const ops = Object.entries(POS).filter(([k])=>!moto || ['del2','tras2',e.pos].includes(k));
+  const campo = (id,label,tipo,valor,ph='') => `<div class="form-group"><label>${label}</label><input id="${id}" type="${tipo}" value="${esc(valor||'')}" placeholder="${ph}"></div>`;
+  return `<div class="form-row cols-2">
+    <div class="form-group"><label>Posición</label><select id="n-pos">${ops.map(([k,[t]])=>`<option value="${k}" ${e.pos===k?'selected':''}>${moto&&k==='del2'?'Delantero':moto&&k==='tras2'?'Trasero':t}</option>`).join('')}</select></div>
+    ${campo('n-fecha','Fecha de compra','date',nuevo?today():e.fecha)}</div>
+  <div class="form-row cols-2">${campo('n-lugar','Lugar de compra','text',e.lugar)}${campo('n-km','KM al comprar','number',e.km)}</div>
+  <div class="form-row">${campo('n-desc','Neumático (marca, modelo, medidas)','text',e.descripcion,'Michelin Primacy 4 205/55 R16')}</div>
+  <div class="form-row cols-2">${campo('n-esp','KM que dura según fabricante','number',e.kmEsperados)}${campo('n-importe','Importe (€), opcional','number',e.importe)}</div>
+  ${nuevo?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="n-taller" checked> Copiar a Taller (desmárcalo si la factura ya está anotada)</label>`:''}`;
 }
 
 // ================================================================
@@ -1380,6 +1371,10 @@ function openModal(type, vehicleId, itemId) {
     const last = list[0] || {};
     body.innerHTML = buildSeguroForm(editId ? list.find(x=>x.id===editId) || {}
       : { compania: last.compania, poliza: last.poliza, importe: last.importe });
+  } else if (type==='neu') {
+    title.textContent = editId?'Editar neumáticos':'Nuevos neumáticos';
+    const et = editId ? getNeus(v).find(x=>x.id===editId) : {pos:'del2'};
+    body.innerHTML = buildNeuForm(et||{}, v, !editId);
   } else if (type==='taller') {
     title.textContent = editId?'Editar entrada taller':'Nueva entrada taller';
     const et = editId ? (v?.talleres||[]).find(x=>x.id===editId) : {};
@@ -1436,8 +1431,6 @@ async function saveModal() {
       tipo:val('v-tipo'), marca:val('v-marca'), modelo:val('v-modelo'),
       matricula:val('v-matricula'), motor:val('v-motor'), potencia:val('v-potencia'),
       revisionKm:val('v-revisionKm'), presionDel:val('v-presionDel'), presionTras:val('v-presionTras'),
-      neuDelKmMontaje:val('v-neuDelKmMontaje'), neuDelVida:val('v-neuDelVida'),
-      neuTrasKmMontaje:val('v-neuTrasKmMontaje'), neuTrasVida:val('v-neuTrasVida'),
       fechaCompra:val('v-fechaCompra'), kmCompra:val('v-kmCompra'), importeCompra:val('v-importeCompra'),
       vendedor:val('v-vendedor'), notasCompra:val('v-notasCompra'),
       vendido: !!val('v-fechaVenta'),
@@ -1456,6 +1449,7 @@ async function saveModal() {
         obj.shares=DB.vehicles[idx].shares||[];
         obj.seguro=DB.vehicles[idx].seguro||{};
         obj.seguros=DB.vehicles[idx].seguros||[];
+        ['neumaticos','neuDelKmMontaje','neuDelVida','neuTrasKmMontaje','neuTrasVida'].forEach(k=>{ if(DB.vehicles[idx][k]!==undefined) obj[k]=DB.vehicles[idx][k]; });
         // venta fields now come from the form directly via obj
         DB.vehicles[idx]=obj;
       }
@@ -1468,6 +1462,16 @@ async function saveModal() {
     const obj={id:editId||uid(),compania:val('s-compania'),poliza:val('s-poliza'),vencimiento:val('s-vencimiento'),importe:val('s-importe'),descripcion:val('s-descripcion')};
     const list = getSeguros(v);
     setSeguros(v, editId ? list.map(x => x.id===editId ? obj : x) : [...list, obj]);
+  } else if (modalType==='neu' && v) {
+    const obj={id:editId||uid(),pos:val('n-pos'),fecha:val('n-fecha'),lugar:val('n-lugar').trim(),km:val('n-km'),descripcion:val('n-desc').trim(),kmEsperados:val('n-esp'),importe:val('n-importe')};
+    if (!obj.fecha||!obj.lugar||!obj.km||!obj.descripcion||!obj.kmEsperados) { alert('Rellena todos los campos (el importe es opcional)'); return; }
+    const list=getNeus(v);
+    setNeus(v, editId ? list.map(x=>x.id===editId?obj:x) : [...list,obj]);
+    if (document.getElementById('n-taller')?.checked) {
+      const texto='Neumáticos ('+POS[obj.pos][0].toLowerCase()+'): '+obj.descripcion;
+      (v.talleres=v.talleres||[]).push({id:uid(),fecha:obj.fecha,taller:obj.lugar,km:obj.km,importe:obj.importe,descripcion:texto,
+        items:[{id:uid(),concepto:texto,cantidad:POS[obj.pos][1].length,importe:obj.importe}]});
+    }
   } else if (modalType==='taller' && v) {
     if (!v.talleres) v.talleres=[];
     const obj={id:editId||uid(),fecha:val('t-fecha'),taller:val('t-taller'),km:val('t-km'),importe:val('t-importe'),descripcion:val('t-descripcion'),items:subItems.filter(i=>i.concepto)};
@@ -1540,16 +1544,6 @@ function buildVehiculoForm(e) {
     <div class="form-group"><label>Revisar cada (km)</label><input id="v-revisionKm" type="number" value="${e.revisionKm||''}" placeholder="15000"></div>
     <div class="form-group"><label>Presión neumático delantero (bar)</label><input id="v-presionDel" type="number" step="0.1" value="${e.presionDel||''}" placeholder="2.2"></div>
     <div class="form-group"><label>Presión neumático trasero (bar)</label><input id="v-presionTras" type="number" step="0.1" value="${e.presionTras||''}" placeholder="2.4"></div>
-  </div>
-  <hr class="form-sep">
-  <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px">Neumáticos</div>
-  <div class="form-row cols-2">
-    <div class="form-group"><label>KM montaje neumático delantero</label><input id="v-neuDelKmMontaje" type="number" value="${e.neuDelKmMontaje||''}" placeholder="KM cuando se montó"></div>
-    <div class="form-group"><label>Vida útil delantero (km)</label><input id="v-neuDelVida" type="number" value="${e.neuDelVida||''}" placeholder="ej: 15000"></div>
-  </div>
-  <div class="form-row cols-2">
-    <div class="form-group"><label>KM montaje neumático trasero</label><input id="v-neuTrasKmMontaje" type="number" value="${e.neuTrasKmMontaje||''}" placeholder="KM cuando se montó"></div>
-    <div class="form-group"><label>Vida útil trasero (km)</label><input id="v-neuTrasVida" type="number" value="${e.neuTrasVida||''}" placeholder="ej: 10000"></div>
   </div>
   <hr class="form-sep">
   <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px">Compra</div>
