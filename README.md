@@ -64,7 +64,7 @@ Es para consultar de forma sencilla: se ve solo lo vigente o lo último, y el hi
 - **Móvil:** cada registro de un historial es una tarjeta con "Ver detalle". El botón "atrás" navega dentro de la app.
 - **Neumáticos:** montados y anteriores, con km que duraron. Al crear uno se puede copiar a Taller. Solo suma el gasto de Taller. La presión es un dato del vehículo.
 - **Documentos:** fotos (reducidas a 2000 px) y PDF, máximo 20 MB.
-- **Buscar en taller:** por concepto en el detalle de las facturas.
+- **Buscar en taller:** por concepto en el detalle de las facturas, en todos los vehículos visibles o solo en los marcados.
 
 ### Cálculos
 - Últimos km: el registro más reciente (ITV, taller, anotaciones, viajes, neumáticos).
