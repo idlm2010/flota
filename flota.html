@@ -4,21 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FlotaControl — Gestión de vehículos</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <style>
 :root {
-  --bg: #0f0f0f; --bg2: #161616; --bg3: #1e1e1e; --bg4: #272727;
-  --border: #2e2e2e; --border2: #3a3a3a;
-  --text: #f0ede8; --text2: #b5afaa; --text3: #948e89;
-  --accent: #e8c547; --accent2: #f5d96b; --accent-bg: rgba(232,197,71,0.08);
-  --red: #e85447; --green: #4caf7d; --blue: #5b9bd5; --orange: #e8904a;
-  --radius: 10px; --radius-lg: 16px;
+  --bg: #ffffff; --bg2: #ffffff; --bg3: #f3f5f7; --bg4: #e6eaef;
+  --border: #dde1e6; --border2: #c3cad2;
+  --text: #22282f; --text2: #48525e; --text3: #5a6572;
+  --accent: #1c4fb0; --accent2: #173f8d; --accent-bg: #dfe8f8;
+  --red: #a3230f; --green: #1f6b45; --blue: #1c4fb0; --orange: #7a4700;
+  --radius: 10px; --radius-lg: 14px;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
-h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.45; }
+h1,h2,h3,h4 { font-family: 'Inter', sans-serif; font-weight: 700; }
 
 /* LOGIN SCREEN */
 #login-screen {
@@ -32,20 +32,20 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
   background: var(--bg2); border: 1px solid var(--border2);
   border-radius: 20px; width: 100%; max-width: 400px; padding: 36px 32px;
 }
-.login-box .logo { font-family: 'Syne'; font-size: 22px; color: var(--accent); margin-bottom: 4px; }
-.login-box .logo-sub { font-size: 12px; color: var(--text3); margin-bottom: 28px; }
+.login-box .logo { font-family: 'Inter'; font-size: 22px; color: var(--accent); margin-bottom: 4px; }
+.login-box .logo-sub { font-size:13px; color: var(--text3); margin-bottom: 28px; }
 .login-tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--bg3); border-radius: 8px; padding: 3px; }
-.login-tab { flex: 1; padding: 7px; text-align: center; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--text2); border: none; background: none; font-family: 'DM Sans'; transition: all 0.15s; }
+.login-tab { flex: 1; padding: 7px; text-align: center; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--text2); border: none; background: none; font-family: 'Inter'; transition: all 0.15s; }
 .login-tab.active { background: var(--bg4); color: var(--text); }
 .login-section { display: none; }
 .login-section.active { display: block; }
-.login-msg { font-size: 12px; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; display: none; }
+.login-msg { font-size:13px; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; display: none; }
 .login-msg.error { background: rgba(232,84,71,0.12); color: var(--red); display: block; }
 .login-msg.ok { background: rgba(76,175,125,0.12); color: var(--green); display: block; }
-.login-footer { margin-top: 16px; text-align: center; font-size: 12px; color: var(--text3); }
+.login-footer { margin-top: 16px; text-align: center; font-size:13px; color: var(--text3); }
 .login-footer a { color: var(--accent); cursor: pointer; text-decoration: none; }
 .login-footer a:hover { text-decoration: underline; }
-.drive-status { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--bg3); border-radius: 8px; margin-bottom: 16px; font-size: 12px; color: var(--text2); }
+.drive-status { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--bg3); border-radius: 8px; margin-bottom: 16px; font-size:13px; color: var(--text2); }
 .drive-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
 .drive-dot.ok { background: var(--green); }
 
@@ -56,7 +56,7 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
   display: flex; align-items: center; gap: 12px; padding: 0 20px; height: 56px;
 }
 #topbar h1 { font-size: 18px; color: var(--accent); letter-spacing: -0.5px; flex-shrink: 0; }
-#topbar .tagline { font-size: 12px; color: var(--text3); font-style: italic; }
+#topbar .tagline { font-size:13px; color: var(--text3); font-style: italic; }
 #topbar .spacer { flex: 1; }
 .user-chip {
   display: flex; align-items: center; gap: 8px;
@@ -67,15 +67,15 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 .user-chip:hover { border-color: var(--accent); }
 .user-chip .uc-avatar {
   width: 24px; height: 24px; border-radius: 50%;
-  background: var(--accent); color: #0f0f0f;
-  font-family: 'Syne'; font-size: 12px; font-weight: 700;
+  background: var(--accent); color: #fff;
+  font-family: 'Inter'; font-size:13px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
 .user-dropdown {
   display: none; position: absolute; top: 50px; right: 12px;
   background: var(--bg2); border: 1px solid var(--border2);
   border-radius: 10px; min-width: 180px; z-index: 200;
-  overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  overflow: hidden; box-shadow: 0 8px 32px rgba(20,30,45,0.18);
 }
 .user-dropdown.open { display: block; }
 .ud-item {
@@ -93,8 +93,8 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 
 /* SIDEBAR */
 .sidebar-section { padding: 16px 12px 8px; }
-.sidebar-section .label { font-size: 12px; font-weight: 600; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; }
-.nav-btn { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; cursor: pointer; width: 100%; text-align: left; background: none; border: none; color: var(--text2); font-family: 'DM Sans'; font-size: 13px; transition: background 0.15s, color 0.15s; }
+.sidebar-section .label { font-size:13px; font-weight: 600; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; }
+.nav-btn { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; cursor: pointer; width: 100%; text-align: left; background: none; border: none; color: var(--text2); font-family: 'Inter'; font-size: 13px; transition: background 0.15s, color 0.15s; }
 .nav-btn:hover { background: var(--bg3); color: var(--text); }
 .nav-btn.active { background: var(--accent-bg); color: var(--accent); }
 .nav-btn .icon { font-size: 15px; width: 20px; text-align: center; }
@@ -102,24 +102,24 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 .vehicle-card:hover { border-color: var(--border2); }
 .vehicle-card.active { border-color: var(--accent); background: var(--accent-bg); }
 .vehicle-card .vc-name { font-size: 13px; font-weight: 500; color: var(--text); }
-.vehicle-card .vc-plate { font-size: 12px; color: var(--text3); font-family: 'Syne'; letter-spacing: 1px; }
-.vehicle-card .vc-status { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 20px; margin-top: 4px; font-weight: 500; }
+.vehicle-card .vc-plate { font-size:13px; color: var(--text3); font-family: 'Inter'; letter-spacing: 1px; }
+.vehicle-card .vc-status { display: inline-block; font-size:13px; padding: 2px 7px; border-radius: 20px; margin-top: 4px; font-weight: 500; }
 .vc-status.activo { background: rgba(76,175,125,0.15); color: var(--green); }
 .vc-status.vendido { background: rgba(232,84,71,0.15); color: var(--red); }
-.sidebar-add-btn { margin: 8px 12px 16px; width: calc(100% - 24px); padding: 9px; border-radius: 8px; background: var(--accent); color: #0f0f0f; border: none; cursor: pointer; font-family: 'Syne'; font-size: 13px; font-weight: 700; transition: background 0.15s; }
+.sidebar-add-btn { margin: 8px 12px 16px; width: calc(100% - 24px); padding: 9px; border-radius: 8px; background: var(--accent); color: #fff; border: none; cursor: pointer; font-family: 'Inter'; font-size: 13px; font-weight: 700; transition: background 0.15s; }
 .sidebar-add-btn:hover { background: var(--accent2); }
 
 /* MAIN */
 .page-header { padding: 28px 28px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .page-header h2 { font-size: 22px; }
 .page-header .subtitle { color: var(--text2); font-size: 13px; margin-top: 2px; }
-.btn { padding: 8px 18px; border-radius: 8px; cursor: pointer; font-family: 'DM Sans'; font-size: 13px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.btn { padding: 8px 18px; border-radius: 8px; cursor: pointer; font-family: 'Inter'; font-size: 13px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .btn:hover { background: var(--bg4); }
-.btn.primary { background: var(--accent); color: #0f0f0f; border-color: var(--accent); font-weight: 600; }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
 .btn.primary:hover { background: var(--accent2); border-color: var(--accent2); }
 .btn.danger { color: var(--red); border-color: rgba(232,84,71,0.3); }
 .btn.danger:hover { background: rgba(232,84,71,0.1); }
-.btn.small { padding: 5px 12px; font-size: 12px; }
+.btn.small { padding: 5px 12px; font-size:13px; }
 
 /* SECTIONS */
 .content-body { padding: 24px 28px; }
@@ -129,24 +129,24 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 .sb-header .sb-icon { color: var(--accent); }
 .sb-body { padding: 20px; }
 .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-.info-item .lbl { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px; }
+.info-item .lbl { font-size:13px; color: var(--text3); margin-bottom: 3px; }
 .info-item .val { font-size: 14px; color: var(--text); }
-.info-item .val.mono { font-family: 'Syne'; letter-spacing: 1px; font-size: 15px; color: var(--accent); }
+.info-item .val.mono { font-family: 'Inter'; letter-spacing: 1px; font-size: 15px; color: var(--accent); }
 .hist-table { width: 100%; border-collapse: collapse; }
-.hist-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); padding: 0 12px 10px 0; font-weight: 500; }
+.hist-table th { text-align: left; font-size:13px; color: var(--text3); padding: 0 12px 10px 0; font-weight: 500; }
 .hist-table td { padding: 10px 12px 10px 0; border-top: 1px solid var(--border); font-size: 13px; vertical-align: top; }
 .hist-table tr:first-child td { border-top: none; }
-.hist-table .amount { font-family: 'Syne'; color: var(--accent); }
-.hist-table .date { color: var(--text2); font-size: 12px; }
-.hist-table .desc { color: var(--text2); font-size: 12px; }
-.badge { display: inline-flex; align-items: center; font-size: 12px; padding: 3px 10px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+.hist-table .amount { font-family: 'Inter'; color: var(--accent); }
+.hist-table .date { color: var(--text2); font-size:13px; }
+.hist-table .desc { color: var(--text2); font-size:13px; }
+.badge { display: inline-flex; align-items: center; font-size:13px; padding: 3px 10px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
 .badge.info { background: rgba(91,155,213,0.15); color: var(--blue); }
 .badge.warn { background: rgba(232,144,74,0.15); color: var(--orange); }
 .badge.ok { background: rgba(76,175,125,0.15); color: var(--green); }
 .badge.danger { background: rgba(232,84,71,0.15); color: var(--red); }
 
 /* MODAL */
-#modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 500; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; }
+#modal-overlay { display: none; position: fixed; inset: 0; background: rgba(20,30,45,0.5); z-index: 500; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; }
 #modal-overlay.open { display: flex; }
 .modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-lg); width: 100%; max-width: 620px; flex-shrink: 0; }
 .modal-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
@@ -161,16 +161,16 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 .form-row.cols-2 { grid-template-columns: 1fr 1fr; }
 .form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
 .form-group { display: flex; flex-direction: column; gap: 5px; }
-.form-group label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); font-weight: 500; }
-.form-group input, .form-group select, .form-group textarea { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); padding: 9px 12px; border-radius: 8px; font-family: 'DM Sans'; font-size: 13px; transition: border-color 0.15s; }
+.form-group label { font-size:13px; color: var(--text3); font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); padding: 9px 12px; border-radius: 8px; font-family: 'Inter'; font-size: 13px; transition: border-color 0.15s; }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); }
 .form-group textarea { resize: vertical; min-height: 70px; }
 .form-group select option { background: var(--bg3); }
 .form-sep { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
 .sub-item { display: grid; grid-template-columns: 1fr 80px 100px 32px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .sub-item input { width: 100%; }
-.sub-item-header { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; display: grid; grid-template-columns: 1fr 80px 100px 32px; gap: 8px; }
-.add-sub-btn { background: none; border: 1px dashed var(--border2); color: var(--text3); padding: 7px; border-radius: 6px; cursor: pointer; font-size: 12px; width: 100%; transition: all 0.15s; }
+.sub-item-header { font-size:13px; color: var(--text3); margin-bottom: 6px; display: grid; grid-template-columns: 1fr 80px 100px 32px; gap: 8px; }
+.add-sub-btn { background: none; border: 1px dashed var(--border2); color: var(--text3); padding: 7px; border-radius: 6px; cursor: pointer; font-size:13px; width: 100%; transition: all 0.15s; }
 .add-sub-btn:hover { border-color: var(--accent); color: var(--accent); }
 .del-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 16px; line-height: 1; padding: 0; }
 .del-btn:hover { color: var(--red); }
@@ -185,20 +185,20 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 /* DASHBOARD */
 .dash-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
 .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
-.stat-card .sc-val { font-family: 'Syne'; font-size: 26px; color: var(--accent); font-weight: 700; }
-.stat-card .sc-lbl { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
-.itv-warning { background: rgba(232,144,74,0.08); border: 1px solid rgba(232,144,74,0.25); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--orange); margin-bottom: 12px; }
+.stat-card .sc-val { font-family: 'Inter'; font-size: 26px; color: var(--accent); font-weight: 700; }
+.stat-card .sc-lbl { font-size:13px; color: var(--text3); margin-top: 4px; }
+.itv-warning { background: rgba(232,144,74,0.08); border: 1px solid rgba(232,144,74,0.25); border-radius: 8px; padding: 10px 14px; font-size:13px; color: var(--orange); margin-bottom: 12px; }
 .empty { text-align: center; padding: 40px 20px; color: var(--text3); }
 .empty .em-icon { font-size: 32px; margin-bottom: 12px; }
 .empty p { font-size: 13px; }
 
 /* INVITE CODE */
 .invite-code-box { background: var(--bg3); border: 1px dashed var(--accent); border-radius: 10px; padding: 16px 20px; margin: 12px 0; text-align: center; }
-.invite-code-box .code { font-family: 'Syne'; font-size: 22px; color: var(--accent); letter-spacing: 4px; margin: 6px 0; }
-.invite-code-box .exp { font-size: 12px; color: var(--text3); }
+.invite-code-box .code { font-family: 'Inter'; font-size: 22px; color: var(--accent); letter-spacing: 4px; margin: 6px 0; }
+.invite-code-box .exp { font-size:13px; color: var(--text3); }
 
 /* LOADING */
-#loading-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
+#loading-overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.75); z-index: 2000; align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
 #loading-overlay.visible { display: flex; }
 .spinner { width: 36px; height: 36px; border: 3px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -214,7 +214,7 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 .mob-nav-btn {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   padding: 6px 4px; border: none; background: none;
-  color: var(--text3); font-family: 'DM Sans'; font-size: 12px;
+  color: var(--text3); font-family: 'Inter'; font-size:13px;
   cursor: pointer; transition: color 0.15s; min-height: 44px; justify-content: center;
 }
 .mob-nav-btn .mn-icon { font-size: 20px; line-height: 1; }
@@ -254,7 +254,7 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
   .login-box { padding: 24px 18px; }
   .sub-item { grid-template-columns: 1fr 64px 88px 32px; gap: 6px; }
   .sub-item-header { grid-template-columns: 1fr 64px 88px 32px; gap: 6px; }
-  .btn.small { padding: 8px 12px; font-size: 12px; min-height: 36px; }
+  .btn.small { padding: 8px 12px; font-size:13px; min-height: 36px; }
   .btn { min-height: 40px; }
   .user-dropdown { right: 4px; }
   #topbar .tagline { display: none; }
@@ -263,10 +263,6 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 }
 
 @media (max-width: 480px) {
-  #sidebar { display: none; }
-  #app { flex-direction: column; }
-  #main { padding-bottom: 64px; }
-  #mobile-nav { display: grid; }
 
   /* Inputs larger for touch */
   .form-group input,
@@ -300,7 +296,7 @@ h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
   }
 }
 .veh-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px; }
-.veh-card { display:flex; flex-direction:column; gap:6px; width:100%; text-align:left; background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:16px; color:var(--text); font:14px 'DM Sans',sans-serif; cursor:pointer; }
+.veh-card { display:flex; flex-direction:column; gap:6px; width:100%; text-align:left; background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:16px; color:var(--text); font:14px 'Inter',sans-serif; cursor:pointer; }
 .veh-card:hover { border-color:var(--accent); }
 .veh-top { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; font-size:16px; }
 .veh-top span, .veh-extra { display:block; font-size:13px; color:var(--text2); }
@@ -312,7 +308,7 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
 .estado-fila { display:flex; justify-content:space-between; gap:16px; padding:8px 0; border-bottom:1px solid var(--border); }
 .estado-fila:last-child { border-bottom:none; }
 .estado-fila span { color:var(--text2); } .estado-fila strong { text-align:right; }
-.volver { background:none; border:none; color:var(--text2); cursor:pointer; font:13px 'DM Sans',sans-serif; padding:0 0 6px; }
+.volver { background:none; border:none; color:var(--text2); cursor:pointer; font:13px 'Inter',sans-serif; padding:0 0 6px; }
 .cards .mas { display:none; }
 @media (max-width:600px) {
   .cards, .cards tbody, .cards tr, .cards td { display:block; width:100%; }
@@ -324,10 +320,108 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
   .cards tr.abierto + tr.sub { display:block; border:0; }
   .cards td.mas { display:block; padding-top:6px; }
 }
-.chip { background:var(--bg3); border:1px solid var(--border2); color:var(--text); border-radius:20px; padding:8px 14px; min-height:40px; cursor:pointer; font:13px 'DM Sans',sans-serif; }
+.chip { background:var(--bg3); border:1px solid var(--border2); color:var(--text); border-radius:20px; padding:8px 14px; min-height:40px; cursor:pointer; font:13px 'Inter',sans-serif; }
 .chip[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
 #search-filter { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
 #search-filter:empty { display:none; }
+
+/* ═══ REDISEÑO: menú lateral, tabla de flota y línea de tiempo ═══ */
+html { color-scheme:light; }
+button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible, input:focus-visible { outline:3px solid #86a9ea; outline-offset:2px; }
+.svg { flex:none; display:block; }
+#sidebar { width:236px; background:var(--bg3); padding:20px 14px 76px; gap:4px; }
+#sidebar .marca { font-size:18px; font-weight:700; padding:0 12px 14px; }
+#sidebar .label { margin:18px 12px 6px; font-size:14px; font-weight:600; color:var(--text3); }
+.nav-btn { min-height:44px; font-size:15px; font-weight:500; padding:0 12px; }
+.nav-btn:hover, .lat-veh:hover { background:var(--bg4); }
+.nav-btn.active, .lat-veh.active { background:var(--accent-bg); }
+.nav-btn.active { font-weight:600; }
+.lat-veh { display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:4px 12px; border:0; border-radius:8px; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; line-height:1.25; }
+.lat-veh .txt { flex:1; min-width:0; } .lat-veh b { display:block; font-weight:500; font-size:14px; overflow-wrap:anywhere; } .lat-veh small { font-size:13px; color:var(--text3); }
+.silueta { width:40px; flex:none; } .silueta svg { display:block; width:100%; height:auto; }
+.punto { width:9px; height:9px; border-radius:50%; flex:none; }
+.page-header { padding:24px 32px 0; border:0; align-items:center; flex-wrap:wrap; }
+.page-header h2 { font-size:26px; line-height:1.2; }
+.content-body { padding:20px 32px 40px; max-width:1280px; }
+.btn { min-height:40px; font-weight:500; background:#fff; } .btn.primary { color:#fff; }
+.btn.registrar { min-height:44px; padding:0 18px; font-size:15px; }
+.kpis { display:flex; flex-wrap:wrap; row-gap:14px; margin:0 0 22px -20px; }
+.kpis > div { flex:1 1 140px; padding:2px 20px; border-left:1px solid var(--border); }
+.kpis b { display:block; font-size:26px; line-height:1.25; font-weight:700; white-space:nowrap; } .kpis span { font-size:14px; color:var(--text3); }
+.filtros { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+.chip { min-height:44px; padding:0 15px; border-radius:22px; background:#fff; font-size:15px; font-weight:500; flex:none; }
+.chip[aria-pressed="true"] { background:var(--c,var(--accent)); border-color:var(--c,var(--accent)); color:#fff; }
+.filtros input, .filtros select { min-height:44px; border:1px solid var(--border2); border-radius:8px; background:#fff; color:var(--text); font:inherit; font-size:16px; padding:0 12px; min-width:0; }
+.filtros input { flex:1 1 200px; } .filtros select { max-width:100%; }
+.tabla-caja { overflow-x:auto; }
+.flota { width:100%; min-width:900px; border:1px solid var(--border2); border-collapse:separate; border-spacing:0; border-radius:10px; overflow:clip; font-size:14px; }
+.flota th, .flota td { padding:12px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--border); font-weight:400; }
+.flota thead th { background:var(--bg3); font-size:13px; font-weight:600; color:var(--text2); }
+.flota tbody tr:last-child > * { border-bottom:0; }
+.flota tbody tr { cursor:pointer; } .flota tbody tr:hover { background:#f8fafc; }
+.flota small { display:block; font-size:13px; color:var(--text3); margin-top:2px; }
+.enlace { background:none; border:0; padding:0; color:var(--accent); font:inherit; font-weight:600; cursor:pointer; text-align:left; }
+.enlace:hover { text-decoration:underline; }
+.n1, .n2 { display:inline-block; padding:2px 8px; margin-left:-8px; border-radius:6px; font-weight:600; }
+.n1 { background:#fdefd2; color:var(--orange); } .n2 { background:#fde8e4; color:var(--red); }
+.barra { display:block; height:6px; border-radius:3px; background:#e3e6ea; margin-top:6px; overflow:hidden; } .barra i { display:block; height:100%; border-radius:3px; }
+.lista-mov { display:none; }
+.mov { display:flex; align-items:center; gap:10px; width:100%; padding:13px 0; border:0; border-bottom:1px solid var(--border); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.mov .txt { flex:1; min-width:0; } .mov .fila1 { display:flex; justify-content:space-between; gap:10px; font-size:16px; }
+.mov .fila1 b { font-weight:600; min-width:0; overflow-wrap:anywhere; } .mov .fila1 span { font-size:14px; font-weight:500; white-space:nowrap; }
+.mov small { font-size:13px; color:var(--text3); } .avisos { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; font-size:13px; } .avisos > * { margin:0; }
+.cols { display:flex; flex-wrap:wrap; gap:32px 44px; align-items:flex-start; margin-top:28px; }
+.cols > .ancha { flex:3 1 400px; min-width:0; } .cols > .estrecha { flex:2 1 290px; min-width:0; display:grid; gap:28px; }
+.tit { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; min-height:32px; } .tit h3 { font-size:18px; font-weight:600; } .tit > strong { font-size:20px; white-space:nowrap; }
+.gasto { display:grid; gap:12px; font-size:14px; } .gasto div > span:first-child { display:flex; justify-content:space-between; gap:10px; } .gasto .barra { height:8px; }
+.linea { position:relative; }
+.linea::before { content:''; position:absolute; left:20px; top:24px; bottom:28px; width:2px; background:#d5dae0; }
+.mes { position:relative; display:flex; justify-content:space-between; gap:10px; background:#eef1f5; border-radius:8px; padding:7px 14px; margin:8px 0 2px; font-size:14px; font-weight:600; } .mes span { font-weight:500; color:var(--text3); }
+.ev { position:relative; }
+.ev > summary, .ev > .cab { display:flex; align-items:center; gap:14px; padding:7px 0; list-style:none; line-height:1.3; border-radius:8px; }
+.ev > summary { cursor:pointer; } .ev > summary::-webkit-details-marker { display:none; } .ev > summary:hover { background:linear-gradient(90deg,transparent 21px,#f5f7fa 21px); }
+.disco { width:42px; height:42px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; flex:none; position:relative; }
+.ev .txt { flex:1; min-width:0; overflow-wrap:anywhere; } .ev .txt b { display:block; font-weight:600; font-size:15px; } .ev .txt span { font-size:14px; color:var(--text3); }
+.ev .der { text-align:right; white-space:nowrap; } .ev .der b { display:block; font-weight:600; } .ev .der span { font-size:14px; color:var(--text3); }
+.ev .detalle { margin:2px 0 12px 56px; background:var(--bg3); border-radius:10px; padding:12px 14px; font-size:14px; overflow-wrap:anywhere; }
+.dl { display:grid; } .dl > div { display:flex; justify-content:space-between; gap:14px; padding:8px 0; border-top:1px solid var(--border); font-size:14px; } .dl > div:first-child { border-top:0; }
+.dl span { color:var(--text3); } .dl b { font-weight:600; text-align:right; min-width:0; overflow-wrap:anywhere; }
+.acciones { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.cabecera { display:flex; align-items:center; gap:18px; min-width:0; } .cabecera .silueta { width:128px; background:#e6ebf3; border-radius:12px; padding:12px; }
+.placa { display:inline-block; border:1px solid #aab3bd; border-left:9px solid #2a55b8; border-radius:4px; background:#fff; color:#161616; padding:1px 8px; font-size:14px; font-weight:700; letter-spacing:.5px; white-space:nowrap; }
+.meta { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; margin-top:6px; color:var(--text3); } .meta b { color:var(--text); font-weight:600; }
+.fichas { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.fichas > div { border-radius:12px; padding:12px 14px; background:var(--bg3); font-size:14px; color:var(--text3); } .fichas b { display:block; font-size:18px; line-height:1.35; color:var(--text); }
+.fichas .f1 { background:#fdefd2; color:#6b4300; } .fichas .f1 b { color:var(--orange); } .fichas .f2 { background:#fde8e4; color:#6b2a1e; } .fichas .f2 b { color:var(--red); }
+.estrecha .section-block { border:0; border-radius:0; margin:0; overflow:visible; } .estrecha .sb-header { background:none; border:0; padding:0; min-height:40px; flex-wrap:wrap; gap:8px; } .estrecha .sb-header h3 { font-size:18px; } .estrecha .sb-body { padding:6px 0 0; }
+.reg { display:grid; gap:10px; } .reg button { display:flex; align-items:center; gap:14px; width:100%; min-height:66px; padding:8px 14px; background:#fff; border:1px solid var(--border2); border-radius:12px; color:var(--text); font:inherit; text-align:left; cursor:pointer; } .reg button:hover { border-color:var(--accent); }
+.reg b { display:block; font-weight:600; font-size:16px; } .reg small { font-size:14px; color:var(--text3); }
+#mobile-nav { grid-template-columns:repeat(5,1fr); background:#fff; } .mob-nav-btn { font-weight:600; } .mob-nav-btn .mas-mob { width:46px; height:46px; margin-top:-22px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; }
+
+@media (min-width:769px) {
+  #app { height:100vh; }
+  #topbar { position:fixed; top:auto; left:0; bottom:0; width:235px; height:64px; padding:0 14px; background:var(--bg3); border-top:1px solid var(--border); border-bottom:0; }
+  #topbar h1, #topbar .tagline, #topbar .spacer { display:none; }
+  #topbar > div:last-child { flex:1; } .user-chip { min-height:44px; background:#fff; } #uc-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .user-dropdown { top:auto; bottom:52px; right:auto; left:0; width:100%; }
+  .ud-item { min-height:44px; }
+}
+@media (max-width:768px) {
+  #sidebar { display:none; }
+  #app { flex-direction:column; }
+  #main { padding-bottom:76px; }
+  #mobile-nav { display:grid; }
+  #topbar { background:var(--bg3); }
+  .page-header { flex-direction:row; padding:18px 16px 0; } .page-header h2 { font-size:24px; }
+  .content-body { padding:16px 16px 28px; }
+  .page-header .registrar { display:none; }
+  .tabla-caja { display:none; } .lista-mov { display:block; }
+  .kpis { margin-left:0; gap:12px; } .kpis > div { flex:1 1 0; padding:0; border:0; } .kpis b { font-size:20px; } .kpis span { font-size:13px; } .kpis .solo-pc { display:none; }
+  .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-right:-16px; padding-right:16px; } .chips::-webkit-scrollbar { display:none; }
+  .cabecera { gap:14px; } .cabecera .silueta { width:96px; padding:10px; } .cabecera h2 { font-size:21px; }
+  .fichas { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .fichas b { font-size:16px; }
+  .ev .detalle { margin-left:0; }
+}
 </style>
 </head>
 <body>
@@ -335,13 +429,13 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
 <!-- LOADING -->
 <div id="loading-overlay">
   <div class="spinner"></div>
-  <div style="font-size:13px;color:var(--text2)" id="loading-msg">Conectando con Google Drive…</div>
+  <div style="font-size:13px;color:var(--text2)" id="loading-msg">Conectando…</div>
 </div>
 
 <!-- LOGIN SCREEN -->
 <div id="login-screen" class="visible">
   <div class="login-box">
-    <div class="logo">⚙ FlotaControl</div>
+    <div class="logo">FlotaControl</div>
     <div class="logo-sub">gestión de vehículos</div>
 
     <div id="drive-status-box" class="drive-status">
@@ -412,7 +506,7 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
 
 <!-- APP -->
 <div id="topbar" style="display:none">
-  <h1>⚙ FlotaControl</h1>
+  <h1>FlotaControl</h1>
   <span class="tagline">gestión de vehículos</span>
   <div class="spacer"></div>
   <div style="position:relative">
@@ -429,20 +523,18 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
 </div>
 
 <div id="app" style="display:none">
-  <nav id="sidebar">
-    <div class="sidebar-section">
-      <div class="label">General</div>
-      <button class="nav-btn active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="icon">🏠</span> Panel general</button>
-      <button class="nav-btn" onclick="showPage('buscar')" id="nav-buscar"><span class="icon">🔍</span> Buscar en taller</button>
-    </div>
-    <div class="sidebar-section"><div class="label">Mis vehículos</div></div>
+  <nav id="sidebar" aria-label="Principal">
+    <span class="marca">FlotaControl</span>
+    <button class="nav-btn active" onclick="showPage('dashboard')" id="nav-dashboard"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Panel general</button>
+    <button class="nav-btn" onclick="showPage('historial')" id="nav-historial"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Historial</button>
+    <button class="nav-btn" onclick="showPage('buscar')" id="nav-buscar"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4"/></svg>Buscar en taller</button>
+    <div class="label">Mis vehículos</div>
     <div id="vehicle-list"></div>
-    <div style="padding: 0 12px 16px;">
-      <button class="sidebar-add-btn" onclick="openModal('vehiculo')">+ Añadir vehículo</button>
-    </div>
+    <button class="nav-btn" style="color:var(--accent)" onclick="openModal('vehiculo')"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir vehículo</button>
   </nav>
   <main id="main">
     <div id="page-dashboard"></div>
+    <div id="page-historial" style="display:none"></div>
     <div id="page-vehiculo" style="display:none"></div>
     <div id="page-buscar" style="display:none"></div>
   </main>
@@ -450,20 +542,13 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
 
 <!-- MODAL -->
 <!-- MOBILE BOTTOM NAV -->
-<div id="mobile-nav">
-  <button class="mob-nav-btn active" id="mob-nav-dashboard" onclick="showPage('dashboard');setMobNav('dashboard')">
-    <span class="mn-icon">🏠</span><span>Panel</span>
-  </button>
-  <button class="mob-nav-btn" id="mob-nav-vehiculos" onclick="showMobVehiculos()">
-    <span class="mn-icon">🚗</span><span>Vehículos</span>
-  </button>
-  <button class="mob-nav-btn primary-mob" onclick="openModal('vehiculo')">
-    <span class="mn-icon" style="font-size:26px;color:var(--accent)">＋</span><span>Añadir</span>
-  </button>
-  <button class="mob-nav-btn" id="mob-nav-buscar" onclick="showPage('buscar');setMobNav('buscar')">
-    <span class="mn-icon">🔍</span><span>Buscar</span>
-  </button>
-</div>
+<nav id="mobile-nav" aria-label="Principal">
+  <button class="mob-nav-btn active" id="mob-nav-dashboard" onclick="showPage('dashboard');setMobNav('dashboard')"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Panel</span></button>
+  <button class="mob-nav-btn" id="mob-nav-historial" onclick="showPage('historial');setMobNav('historial')"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Historial</span></button>
+  <button class="mob-nav-btn" id="mob-nav-registrar" onclick="abrirRegistrar()"><span class="mas-mob"><svg class="svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar</span></button>
+  <button class="mob-nav-btn" id="mob-nav-vehiculos" onclick="showMobVehiculos()"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2"/></svg><span>Vehículos</span></button>
+  <button class="mob-nav-btn" id="mob-nav-buscar" onclick="showPage('buscar');setMobNav('buscar')"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4"/></svg><span>Buscar</span></button>
+</nav>
 
 <div id="modal-overlay">
   <div class="modal" id="modal-box">
@@ -519,7 +604,7 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 function fmt(v) { return v !== undefined && v !== null && v !== '' ? v : '—'; }
 function fmtDate(d) { if (!d) return '—'; try { return new Date(d+'T12:00:00').toLocaleDateString('es-ES'); } catch(e){ return d; } }
 function fmtMoney(v) { if (!v && v!==0) return '—'; return Number(v).toLocaleString('es-ES',{style:'currency',currency:'EUR'}); }
-function fmtKm(v) { if (!v && v!==0) return '—'; return Number(v).toLocaleString('es-ES')+' km'; }
+function fmtKm(v) { if (!v && v!==0) return '—'; return Number(v).toLocaleString('es-ES',{useGrouping:'always'})+' km'; }
 function today() { return new Date().toISOString().slice(0,10); }
 function tsNow() { return new Date().toISOString(); }
 
@@ -831,31 +916,23 @@ function renderAll() {
 }
 
 function renderSidebar() {
-  const vl = document.getElementById('vehicle-list');
-  vl.innerHTML = '';
-  myVehicles().forEach(v => {
-    const div = document.createElement('div');
-    div.className = 'vehicle-card' + (v.id === currentVehicleId ? ' active' : '');
-    const isShared = v.userId !== currentUser.id;
-    div.innerHTML = `<div class="vc-name">${v.marca} ${v.modelo}${isShared ? ' <span style="font-size:12px;color:var(--blue)">↗</span>' : ''}</div>
-      <div class="vc-plate">${v.matricula||'—'}</div>
-      <span class="vc-status ${v.vendido?'vendido':'activo'}">${v.vendido?'Vendido':'Activo'}</span>
-      ${isShared ? `<span class="vc-status" style="background:rgba(91,155,213,0.15);color:var(--blue);margin-left:4px">${shareMode(v)==='editar'?'Editar':'Ver'}</span>` : ''}`;
-    div.onclick = () => { currentVehicleId = v.id; renderAll(); showPage('vehiculo'); };
-    vl.appendChild(div);
-  });
+  document.getElementById('vehicle-list').innerHTML = myVehicles().sort((a,b)=>!!a.vendido-!!b.vendido).map(v => {
+    const nivel = v.vendido ? 0 : Math.max(0,...estado(v).filas.map(f=>f.nivel));
+    const extra = [v.matricula||'—', v.vendido&&'vendido', !isOwner(v)&&'compartido'].filter(Boolean).join(' · ');
+    return `<button class="lat-veh${v.id===currentVehicleId&&paginaActual==='vehiculo'?' active':''}" onclick="abrirVehiculo('${sid(v.id)}')">${silueta(v)}<span class="txt"><b>${esc(nombreV(v))}</b><small>${esc(extra)}</small></span>${nivel?`<span class="punto" role="img" aria-label="${nivel===2?'Aviso urgente':'Aviso próximo'}" style="background:${nivel===2?'#c8351c':'#d98a12'}"></span>`:''}</button>`;
+  }).join('');
 }
 
 let paginaActual = 'dashboard';
 function anotarRuta(p) {
-  const h = p==='vehiculo' && currentVehicleId ? '#vehiculo-'+currentVehicleId : p==='buscar' ? '#buscar' : '';
+  const h = p==='vehiculo' && currentVehicleId ? '#vehiculo-'+currentVehicleId : p==='buscar' || p==='historial' ? '#'+p : '';
   if (currentUser && location.hash!==h) history.pushState(null, '', h || location.pathname+location.search);
 }
 function irARuta() {
   const id = location.hash.startsWith('#vehiculo-') ? location.hash.slice(10) : null;
   const existe = id && myVehicles().some(v=>v.id===id);
   currentVehicleId = existe ? id : null;
-  const p = existe ? 'vehiculo' : location.hash==='#buscar' ? 'buscar' : 'dashboard';
+  const p = existe ? 'vehiculo' : ['#buscar','#historial'].includes(location.hash) ? location.hash.slice(1) : 'dashboard';
   renderAll(); showPage(p); setMobNav(p==='vehiculo'?'vehiculos':p);
 }
 window.addEventListener('popstate', () => {
@@ -874,7 +951,9 @@ function showPage(p) {
   if (!pg) { showPage('dashboard'); return; }
   pg.style.display = '';
   paginaActual = p; anotarRuta(p);
+  renderSidebar();
   if (p==='dashboard') renderDashboard();
+  else if (p==='historial') renderHistorialGlobal();
   else if (p==='vehiculo') renderVehiclePage();
   else if (p==='buscar') renderBuscar();
 }
@@ -909,20 +988,21 @@ function estado(v) {
   const filas = [];  // nivel: 2 urgente, 1 pronto, 0 bien
   const fecha = (nombre, f, vencido='vencida') => {
     const d = diasHasta(f);
-    filas.push({nombre, nivel: d<30?2:d<90?1:0,
+    filas.push({nombre, nivel: d<30?2:d<90?1:0, vencido:d<0,
+      a: d<0 ? vencido[0].toUpperCase()+vencido.slice(1) : fmtDate(f), b: d<0 ? (d===-1?'ayer':'hace '+(-d)+' días') : d===0 ? 'hoy' : d===1 ? 'mañana' : 'en '+d+' días',
       valor: d<0 ? vencido[0].toUpperCase()+vencido.slice(1)+' el '+fmtDate(f) : d<90 ? 'Vence en '+d+' días' : 'Vence el '+fmtDate(f),
       aviso: d<0 ? nombre+' '+vencido : nombre+' vence en '+d+' días'});
   };
   const itv = ultimo((v.itvs||[]).filter(x=>x.vencimiento),'vencimiento');
   if (itv) fecha('ITV', itv.vencimiento);
-  else filas.push({nombre:'ITV', nivel:1, valor:'Sin registrar', aviso:'Sin ITV registrada'});
+  else filas.push({nombre:'ITV', nivel:1, a:'Sin registrar', valor:'Sin registrar', aviso:'Sin ITV registrada'});
   if (v.seguro && v.seguro.vencimiento) {
     fecha('Seguro', v.seguro.vencimiento, 'vencido');
   }
 
   const neu = Object.entries(montados(v)).filter(([r,n])=>r!=='R'&&n.kmEsperados&&kmCalc).map(([r,n])=>(
     {n:RUEDA[r], pct:Math.max(0,Math.round((kmCalc-n.km)/n.kmEsperados*100)), falta:Number(n.km)+Number(n.kmEsperados)-kmCalc})).sort((a,b)=>b.pct-a.pct)[0];
-  if (neu) filas.push({nombre:'Neumáticos', nivel:neu.pct>=90?2:neu.pct>=70?1:0,
+  if (neu) filas.push({nombre:'Neumáticos', nivel:neu.pct>=90?2:neu.pct>=70?1:0, pct:neu.pct, a:neu.pct+' % usado', b:neu.falta>0?'quedan '+fmtKm(neu.falta):'cambiar ('+neu.n+')',
     valor: neu.falta>0 ? neu.pct+' % usados, quedan '+fmtKm(neu.falta) : 'Cambio necesario ('+neu.n+')',
     aviso: neu.falta>0 ? 'Neumáticos al '+neu.pct+' %' : 'Cambiar neumáticos'});
 
@@ -931,7 +1011,7 @@ function estado(v) {
     const t = (v.talleres||[]).filter(t=>t.km&&t.fecha&&new Date(t.fecha+'T12:00:00')>=desde);
     const base = Math.max(Number(v.kmCompra)||0, t.length ? Number(ultimo(t).km) : 0);
     const falta = base+rev-kmCalc, est = fechaEst(falta);
-    filas.push({nombre:'Próximo taller', nivel:falta<500?2:falta<rev*0.2?1:0,
+    filas.push({nombre:'Próximo taller', nivel:falta<500?2:falta<rev*0.2?1:0, a:falta<0?'Atrasado':'En '+fmtKm(falta), b:falta<0?fmtKm(-falta):est,
       valor: falta<0 ? 'Atrasado '+fmtKm(-falta) : 'En '+fmtKm(falta)+(est?' ('+est+')':''),
       aviso: falta<0 ? 'Taller atrasado '+fmtKm(-falta) : 'Taller en '+fmtKm(falta)});
   }
@@ -941,86 +1021,236 @@ const COLOR = ['var(--green)','var(--orange)','var(--red)'];
 
 function abrirVehiculo(id) { currentVehicleId=id; renderAll(); showPage('vehiculo'); setMobNav('vehiculos'); document.getElementById('main').scrollTop=0; }
 
-function renderDashboard() {
-  const pg = document.getElementById('page-dashboard');
-  const veh = myVehicles();
-  const activos = veh.filter(v=>!v.vendido).map(v=>{ const e=estado(v); const av=e.filas.filter(f=>f.nivel).sort((a,b)=>b.nivel-a.nivel); return {v,e,av}; })
-    .sort((a,b)=>(b.av[0]?.nivel||0)-(a.av[0]?.nivel||0));
-  const vendidos = veh.filter(v=>v.vendido);
+// ── Piezas visuales ──
+const ICO = {panel:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', lista:'M4 6h16M4 12h16M4 18h16', buscar:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4', mas:'M12 5v14M5 12h14', coche:'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2', ir:'M9 5l7 7-7 7',
+  taller:'M14 7a4 4 0 0 1 5-3l-3 3 1 2 2 1 3-3a4 4 0 0 1-6 5l-8 8-3-3 8-8z', itv:'M5 12l5 5 9-10', seguro:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', neu:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', viaje:'M7 20L10 4M17 20L14 4M12 6v2M12 11v2M12 16v2', nota:'M6 3h9l4 4v14H6zM9 11h7M9 15h7'};
+const ico = (n,s=20) => `<svg class="svg" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
+// form: tipo de formulario; col: lista del vehículo donde se guarda
+const TIPOS = {
+  taller:{n:'Taller', c:'#b5460f', form:'taller', d:'Factura, conceptos e importe'},
+  itv:{n:'ITV', c:'#0f7285', form:'itv', d:'Fecha, vencimiento e importe'},
+  seguro:{n:'Seguro', c:'#7a3b8c', form:'seguro', d:'Compañía, póliza y vencimiento'},
+  neu:{n:'Neumáticos', c:'#3d4b5c', form:'neu', d:'Posición, modelo y km'},
+  viaje:{n:'Viajes', c:'#23724a', form:'viaje', d:'Destino, km y rutas de Maps'},
+  nota:{n:'Notas', c:'#5f6670', form:'historial', d:'Anotación libre con fecha y km'}
+};
+const disco = (t,s=42) => `<span class="disco" style="background:${TIPOS[t].c};width:${s}px;height:${s}px">${ico(t,Math.round(s/2))}</span>`;
+const sid = x => String(x??'').replace(/[^\w-]/g,'');   // ids dentro de onclick
+const nombreV = v => [v.marca,v.modelo].filter(Boolean).join(' ') || 'Sin nombre';
 
-  let html = `<div class="page-header"><div><h2>Mis vehículos</h2></div></div><div class="content-body">`;
-  if (!veh.length) html += `<div class="empty"><p>No tienes vehículos registrados.<br>Usa el botón <strong>Añadir</strong>.</p></div>`;
-  html += `<div class="veh-grid">` + activos.map(({v,e,av}) => `
-    <button class="veh-card" onclick="abrirVehiculo('${v.id}')">
-      <span class="veh-top"><strong>${esc(v.marca)} ${esc(v.modelo)}</strong><span>${esc(v.matricula||'—')}${e.km?' · '+fmtKm(e.km):''}</span></span>
-      <span class="veh-estado" style="color:${COLOR[av[0]?.nivel||0]}">${av.length?av[0].aviso:'Todo al día'}</span>
-      ${av.length>1?`<span class="veh-extra">También: ${av.slice(1).map(f=>f.aviso).join(', ')}</span>`:''}
-    </button>`).join('') + `</div>`;
-  if (vendidos.length) html += `<details class="section-block" style="margin-top:16px"><summary class="sb-header">Vendidos (${vendidos.length})</summary><div class="sb-body">`
-    + vendidos.map(v=>`<button class="veh-card" style="margin-bottom:8px" onclick="abrirVehiculo('${v.id}')"><strong>${esc(v.marca)} ${esc(v.modelo)}</strong><span class="veh-extra">${v.fechaVenta?'Vendido el '+fmtDate(v.fechaVenta):'Vendido'}</span></button>`).join('')
-    + `</div></details>`;
-  pg.innerHTML = html + `</div>`;
+function silueta(v, color='#7d8894') {
+  const r = (x,y,n) => `<circle cx="${x}" cy="${y}" r="${n}" fill="#22282f"/><circle cx="${x}" cy="${y}" r="${n/2}" fill="#aab3bd"/>`, g = '#eef1f4';
+  const S = {
+    car:`<path d="M12 66C10 54 18 49 40 46L60 43C78 27 94 21 122 21C150 21 166 29 184 43L212 47C226 50 230 56 228 68L14 70Z" fill="${color}"/><path d="M72 43C84 31 98 27 116 27V43ZM122 27C146 27 158 33 170 43H122Z" fill="${g}"/>${r(58,68,15)}${r(184,68,15)}`,
+    suv:`<g transform="translate(24 -2) scale(.8 1.08)"><path d="M12 64C10 48 18 42 42 40L58 38C70 20 82 14 104 14H172C188 14 194 24 200 38L220 42C230 46 230 54 228 66L14 68Z" fill="${color}"/><path d="M72 38C80 26 88 21 104 21H114V38ZM121 21H156V38H121ZM163 21H170C180 21 184 28 188 38H163Z" fill="${g}"/></g>${r(70,68,16)}${r(171,68,16)}`,
+    van:`<path d="M12 66C10 50 16 45 36 42L58 14C62 8 68 6 78 6H214C224 6 228 10 228 20V68L14 70Z" fill="${color}"/><path d="M50 40L66 18C68 15 71 14 76 14H92V40ZM99 14H126V40H99Z" fill="${g}"/>${r(56,68,15)}${r(188,68,15)}`,
+    moto:`<path d="M62 64L92 34L84 18L100 14M92 34L128 58L178 64M128 58L150 34" fill="none" stroke="#aab3bd" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M90 30C100 18 124 18 134 30L176 26C182 26 182 33 176 35L148 40L128 58L104 54Z" fill="${color}"/>${r(60,62,21)}${r(180,62,21)}`
+  };
+  return `<span class="silueta"><svg viewBox="0 0 240 90" aria-hidden="true">${S[{SUV:'suv',Furgoneta:'van','Camión':'van',Moto:'moto'}[v.tipo]||'car']}</svg></span>`;
+}
+const botonRegistrar = (id='') => `<button class="btn primary registrar" onclick="abrirRegistrar('${sid(id)}')">${ico('mas',18)}Registrar</button>`;
+
+// ── Línea de tiempo única: reúne taller, ITV, seguros, neumáticos, viajes y notas ──
+function eventos(v) {
+  const L = [], add = (tipo,x,o) => L.push({tipo, v, id:x.id, f:x.fecha||'', imp:Number(x.importe)||0, det:[], ...o});
+  const u = (...p) => p.filter(Boolean).join(', ');
+  (v.talleres||[]).forEach(t => add('taller',t,{t:t.descripcion||t.taller||'Taller', s:u(t.descripcion&&t.taller, t.km&&fmtKm(t.km)),
+    det:[['Taller',t.taller],['Kilómetros',t.km&&fmtKm(t.km)],['Total factura',t.importe&&fmtMoney(t.importe)]], items:t.items||[], col:'talleres'}));
+  (v.itvs||[]).forEach(i => add('itv',i,{t:'ITV', s:u(i.lugar, i.km&&fmtKm(i.km)),
+    det:[['Vencimiento',i.vencimiento&&fmtDate(i.vencimiento)],['Estación',i.lugar],['Kilómetros',i.km&&fmtKm(i.km)],['Importe',i.importe&&fmtMoney(i.importe)]], nota:i.observaciones, col:'itvs'}));
+  const segs = getSeguros(v);
+  segs.forEach((s,k) => {
+    // Solo se guarda el vencimiento: la póliza anual empieza un año antes
+    let f = ''; if (s.vencimiento) f = (Number(s.vencimiento.slice(0,4))-1)+s.vencimiento.slice(4);
+    const vence = s.vencimiento ? (diasHasta(s.vencimiento)<0?'Venció el ':'Vence el ')+fmtDate(s.vencimiento) : 'Sin vencimiento';
+    add('seguro',s,{f, t:'Seguro'+(s.compania?' '+s.compania:''), s:vence,
+      det:[['Póliza',s.poliza],['Vencimiento',s.vencimiento&&fmtDate(s.vencimiento)],['Importe anual',s.importe&&fmtMoney(s.importe)]], dif:segs[k+1]&&s.importe&&segs[k+1].importe?diffSeguro(s,segs[k+1]):'', nota:s.descripcion});
+  });
+  const neus = getNeus(v);
+  neus.forEach(n => {
+    const ruedas = POS[n.pos]?.[1]||[];
+    const sig = neus.slice(0,neus.indexOf(n)).reverse().find(x=>(POS[x.pos]?.[1]||[]).some(r=>ruedas.includes(r)));
+    // si se copió a Taller, en "Todo" basta con la entrada de Taller
+    const copia = (v.talleres||[]).some(t=>t.fecha===n.fecha && n.descripcion && (t.descripcion||'').startsWith('Neumáticos (') && t.descripcion.endsWith(n.descripcion));
+    add('neu',n,{t:n.descripcion||'Neumáticos', s:u(POS[n.pos]?.[0], n.km&&fmtKm(n.km)), copia,
+      det:[['Posición',POS[n.pos]?.[0]],['Montados a los',n.km&&fmtKm(n.km)],['Lugar',n.lugar],['Duración esperada',n.kmEsperados&&fmtKm(n.kmEsperados)],['Duraron',sig&&n.pos!=='rep'&&fmtKm(sig.km-n.km)],['Importe',n.importe&&fmtMoney(n.importe)]]});
+  });
+  (v.viajes||[]).forEach(j => add('viaje',j,{imp:0, t:'Viaje a '+(j.destino||'—'), s:j.km?fmtKm(j.km)+' recorridos':j.descripcion||'',
+    det:[['Kilómetros a la salida',j.kmSalida&&fmtKm(j.kmSalida)],['Recorridos',j.km&&fmtKm(j.km)],['Descripción',j.descripcion]], nota:j.notas, urls:(j.urls||[]).filter(x=>/^https?:\/\//i.test(x)), col:'viajes'}));
+  (v.historial||[]).forEach(h => add('nota',h,{imp:0, t:h.nota||'Anotación', s:h.km?fmtKm(h.km):'', col:'historial'}));
+  return L;
+}
+const ordenar = L => L.sort((a,b)=>b.f.localeCompare(a.f));
+const diaMes = f => new Date(f+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+const corto = (t,n=90) => t.length>n ? t.slice(0,n).trimEnd()+'…' : t;
+
+function filaEvento(e, global) {
+  const vid = sid(e.v.id), id = sid(e.id), edit = canEdit(e.v);
+  const det = e.det.filter(d=>d[1]);
+  const borrar = e.tipo==='seguro' ? `deleteSeguro('${vid}','${id}')` : e.tipo==='neu' ? `deleteNeu('${vid}','${id}')` : `deleteItem('${e.col}','${vid}','${id}')`;
+  const cuerpo = (det.length||e.dif ? `<div class="dl">${det.map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}${e.dif?`<div><span>Frente al anterior</span><b>${e.dif}</b></div>`:''}</div>` : '')
+    + (e.items?.length ? `<div class="dl" style="border-top:1px solid var(--border2);margin-top:6px">${e.items.map(i=>`<div><span>${esc(i.concepto)}${i.cantidad&&Number(i.cantidad)!==1?' × '+esc(i.cantidad):''}</span><b>${i.importe||i.importe===0?fmtMoney(i.importe):'—'}</b></div>`).join('')}</div>` : '')
+    + (e.nota ? `<p style="white-space:pre-line;margin-top:8px">${esc(e.nota)}</p>` : '')
+    + (e.tipo==='nota' && e.t.length>90 ? `<p style="white-space:pre-line">${esc(e.t)}</p>` : '')
+    + `<div class="acciones">${(e.urls||[]).map((x,i)=>`<a class="btn small" href="${esc(x)}" target="_blank" rel="noopener" style="text-decoration:none">Ver ruta ${i+1}</a>`).join('')}`
+    + (global ? `<button class="btn small" onclick="abrirVehiculo('${vid}')">Abrir ficha</button>`
+      : edit ? `<button class="btn small" onclick="openModal('${TIPOS[e.tipo].form}','${vid}','${id}')">Editar</button><button class="btn small danger" onclick="${borrar}">Eliminar</button>` : '') + `</div>`;
+  return `<details class="ev"><summary>${disco(e.tipo)}<span class="txt"><b>${esc(corto(e.t))}</b><span>${esc([global&&nombreV(e.v),e.s].filter(Boolean).join(', '))}</span></span>
+    <span class="der">${e.imp?`<b>${fmtMoney(e.imp)}</b>`:''}<span>${e.f?diaMes(e.f):'Sin fecha'}</span></span></summary><div class="detalle">${cuerpo}</div></details>`;
+}
+
+// Filtros recordados mientras la app está abierta
+const filtroGlobal = {tipo:'todo', veh:'', n:30}, filtroFicha = {tipo:'todo', n:10, vid:null};
+let panelFiltro = 'todos', panelTexto = '';
+
+function filtrarEventos(L, tipo) { return ordenar(L.filter(e => tipo==='todo' ? !e.copia : e.tipo===tipo)); }
+function lineaTiempo(L, f, global, masFn) {
+  const E = filtrarEventos(L, f.tipo);
+  if (!E.length) return `<div class="empty"><p>${f.tipo==='todo'?'Todavía no hay registros.':'No hay registros de este tipo.'}</p></div>`;
+  // Los neumáticos no suman salvo en su filtro: su gasto se anota en Taller
+  const total = {}; E.forEach(e => { if (e.tipo!=='neu'||f.tipo==='neu') { const m=e.f.slice(0,7); total[m]=(total[m]||0)+e.imp; } });
+  let mes = null, html = '';
+  E.slice(0,f.n).forEach(e => {
+    const m = e.f.slice(0,7);
+    if (m!==mes) { mes=m;
+      const t = m ? new Date(m+'-15T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}) : 'sin fecha';
+      html += `<h4 class="mes">${t[0].toUpperCase()+t.slice(1)}<span>${total[m]?fmtMoney(total[m]):''}</span></h4>`; }
+    html += filaEvento(e, global);
+  });
+  return `<div class="linea">${html}</div>` + (E.length>f.n ? `<button class="btn" style="margin-top:12px" onclick="${masFn}">Ver más (quedan ${E.length-f.n})</button>` : '');
+}
+function chipsTipo(L, f, fn) {
+  const hay = new Set(L.map(e=>e.tipo));
+  return [['todo','Todo','var(--accent)'], ...Object.entries(TIPOS).filter(([k])=>hay.has(k)||f.tipo===k).map(([k,t])=>[k,t.n,t.c])]
+    .map(([k,n,c]) => `<button type="button" class="chip" style="--c:${c}" aria-pressed="${f.tipo===k}" onclick="${fn}('${k}')">${n}</button>`).join('');
+}
+
+// ── Avisos y gasto ──
+function calcular(v) { const e = estado(v); return {v, e, av:e.filas.filter(f=>f.nivel).sort((a,b)=>b.nivel-a.nivel)}; }
+function bloqueGasto(veh) {
+  const año = String(new Date().getFullYear());
+  const G = veh.map(v=>({v, t:(v.talleres||[]).filter(t=>(t.fecha||'').startsWith(año)).reduce((s,t)=>s+(Number(t.importe)||0),0)})).filter(g=>g.t>0||!g.v.vendido).sort((a,b)=>b.t-a.t);
+  const max = Math.max(...G.map(g=>g.t),1), total = G.reduce((s,g)=>s+g.t,0);
+  return `<section><div class="tit"><h3>Taller en ${año}</h3><strong>${fmtMoney(total)}</strong></div><div class="gasto">${G.map(g=>`<div><span><span>${esc(nombreV(g.v))}</span><b>${fmtMoney(g.t)}</b></span><span class="barra"><i style="width:${Math.round(g.t/max*100)}%;background:${TIPOS.taller.c}"></i></span></div>`).join('')}</div></section>`;
+}
+const celda = f => !f ? '—' : `<span class="${f.nivel?'n'+f.nivel:''}">${f.a}</span>${f.b?`<small>${f.b}</small>`:''}`;
+
+function renderDashboard() {
+  const pg = document.getElementById('page-dashboard'), veh = myVehicles();
+  const activos = veh.filter(v=>!v.vendido).map(calcular).sort((a,b)=>(b.av[0]?.nivel||0)-(a.av[0]?.nivel||0));
+  const vendidos = veh.filter(v=>v.vendido).map(calcular);
+  if (!veh.length) { pg.innerHTML = `<div class="page-header"><h2>Panel general</h2></div><div class="content-body"><div class="empty"><p style="margin-bottom:14px">No tienes vehículos registrados.</p><button class="btn primary" onclick="openModal('vehiculo')">Añadir vehículo</button></div></div>`; return; }
+  const todos = activos.flatMap(x=>x.av), venc = todos.filter(f=>f.vencido).length, avisos = todos.length-venc;
+  const año = String(new Date().getFullYear());
+  const gasto = veh.reduce((s,v)=>s+(v.talleres||[]).filter(t=>(t.fecha||'').startsWith(año)).reduce((a,t)=>a+(Number(t.importe)||0),0),0);
+  if (panelFiltro==='vendidos'&&!vendidos.length) panelFiltro='todos';
+  const chip = (k,n) => `<button type="button" class="chip" aria-pressed="${panelFiltro===k}" onclick="panelFiltro='${k}';renderDashboard()">${n}</button>`;
+  const kpi = (a,b,c,x='') => `<div class="${x}"><b style="color:${c||'inherit'}">${a}</b><span>${b}</span></div>`;
+  const rec = ordenar(veh.flatMap(eventos).filter(e=>!e.copia&&e.f)).slice(0,5);
+  pg.innerHTML = `<div class="page-header"><h2>Panel general</h2>${botonRegistrar()}</div><div class="content-body">
+    <div class="kpis">${kpi(activos.length,activos.length===1?'vehículo activo':'vehículos activos','','solo-pc')}${kpi(venc,venc===1?'vencido':'vencidos',venc?'var(--red)':'')}${kpi(avisos,avisos===1?'aviso próximo':'avisos próximos',avisos?'var(--orange)':'')}${kpi(fmtMoney(gasto),'taller en '+año)}</div>
+    <div class="filtros"><div class="filtros chips" style="margin:0">${chip('todos',`Todos (${activos.length})`)}${chip('avisos',`Con avisos (${activos.filter(x=>x.av.length).length})`)}${vendidos.length?chip('vendidos',`Vendidos (${vendidos.length})`):''}</div>
+      ${veh.length>4?`<input type="search" id="panel-q" aria-label="Buscar vehículo o matrícula" placeholder="Buscar vehículo o matrícula" value="${esc(panelTexto)}" oninput="panelTexto=this.value;pintarFlota()">`:''}</div>
+    <div id="panel-lista"></div>
+    <div class="cols"><section class="ancha"><div class="tit"><h3>Actividad reciente</h3><button class="enlace" style="min-height:44px" onclick="filtroGlobal.veh='';filtroGlobal.tipo='todo';showPage('historial');setMobNav('historial')">Ver historial</button></div>
+      ${rec.length?`<div class="linea">${rec.map(e=>filaEvento(e,true)).join('')}</div>`:'<div class="empty"><p>Todavía no hay registros.</p></div>'}</section>
+      <div class="estrecha">${bloqueGasto(veh)}</div></div></div>`;
+  pintarFlota();
+}
+
+function pintarFlota() {
+  const q = panelTexto.toLowerCase().replace(/\s/g,'');
+  const L = myVehicles().filter(v=>panelFiltro==='vendidos' ? v.vendido : !v.vendido).map(calcular)
+    .filter(x=>panelFiltro!=='avisos'||x.av.length)
+    .filter(({v})=>!q||[v.marca,v.modelo,v.matricula].join('').toLowerCase().replace(/\s/g,'').includes(q))
+    .sort((a,b)=>(b.av[0]?.nivel||0)-(a.av[0]?.nivel||0));
+  const box = document.getElementById('panel-lista');
+  if (!L.length) { box.innerHTML = `<div class="empty"><p>${q?'Ningún vehículo coincide con la búsqueda.':'Todo al día, no hay avisos.'}</p></div>`; return; }
+  const de = (e,n) => e.filas.find(f=>f.nombre===n);
+  if (panelFiltro==='vendidos') { box.innerHTML = L.map(({v,e})=>`<button class="mov" onclick="abrirVehiculo('${sid(v.id)}')"><span class="txt"><span class="fila1"><b>${esc(nombreV(v))}</b><span>${e.km?fmtKm(e.km):''}</span></span><small>${esc(v.matricula||'—')}${v.fechaVenta?' · Vendido el '+fmtDate(v.fechaVenta):''}</small></span>${ico('ir',18)}</button>`).join(''); return; }
+  box.innerHTML = `<div class="tabla-caja"><table class="flota"><thead><tr>${[['Vehículo',21],['Matrícula',12],['Kilómetros',13],['ITV',14],['Taller',15],['Neumáticos',11],['Seguro',14]].map(([h,w])=>`<th scope="col" style="width:${w}%">${h}</th>`).join('')}</tr></thead><tbody>${L.map(({v,e}) => {
+    const n = de(e,'Neumáticos');
+    return `<tr onclick="abrirVehiculo('${sid(v.id)}')"><th scope="row"><button class="enlace">${esc(nombreV(v))}</button><small>${[esc(v.tipo||''),!isOwner(v)&&'compartido'].filter(Boolean).join(' · ')}</small></th><td style="white-space:nowrap">${esc(v.matricula||'—')}</td>
+      <td>${e.km?fmtKm(e.km):'—'}<small>${e.kmAnio}</small></td><td>${celda(de(e,'ITV'))}</td><td>${celda(de(e,'Próximo taller'))}</td>
+      <td>${n?`<b style="font-weight:600;color:${n.nivel?COLOR[n.nivel]:'inherit'}">${n.pct} %</b><span class="barra"><i style="width:${Math.min(100,n.pct)}%;background:${['#4d7fd6','#d98a12','#c8351c'][n.nivel]}"></i></span>`:'—'}</td><td>${celda(de(e,'Seguro'))}</td></tr>`; }).join('')}</tbody></table></div>
+  <div class="lista-mov">${L.map(({v,e,av})=>`<button class="mov" onclick="abrirVehiculo('${sid(v.id)}')"><span class="txt"><span class="fila1"><b>${esc(nombreV(v))}</b><span>${e.km?fmtKm(e.km):''}</span></span><small>${esc(v.matricula||'—')}</small>
+    <span class="avisos">${av.length?av.map(f=>`<span class="n${f.nivel}">${f.aviso}</span>`).join(''):'<small>Todo al día</small>'}</span></span>${ico('ir',18)}</button>`).join('')}</div>`;
+}
+
+// ── Historial de toda la flota ──
+function renderHistorialGlobal() {
+  const pg = document.getElementById('page-historial'), veh = myVehicles(), f = filtroGlobal;
+  if (f.veh && !veh.some(v=>v.id===f.veh)) f.veh = '';
+  const L = veh.filter(v=>!f.veh||v.id===f.veh).flatMap(eventos);
+  const avisos = veh.filter(v=>!v.vendido&&(!f.veh||v.id===f.veh)).flatMap(v=>calcular(v).av.map(a=>({v,a}))).sort((x,y)=>y.a.nivel-x.a.nivel);
+  const T = {ITV:'itv', Seguro:'seguro', 'Neumáticos':'neu', 'Próximo taller':'taller'};
+  pg.innerHTML = `<div class="page-header"><h2>Historial</h2>${botonRegistrar(f.veh)}</div><div class="content-body">
+    <div class="filtros">${veh.length>1?`<select aria-label="Vehículo" onchange="filtroGlobal.veh=this.value;filtroGlobal.n=30;renderHistorialGlobal()"><option value="">Toda la flota</option>${veh.map(v=>`<option value="${esc(v.id)}" ${f.veh===v.id?'selected':''}>${esc(nombreV(v))}${v.matricula?' · '+esc(v.matricula):''}</option>`).join('')}</select>`:''}
+      <div class="filtros chips" style="margin-bottom:0">${chipsTipo(L,f,'tipoGlobal')}</div></div>
+    <div class="cols" style="margin-top:8px"><div class="ancha">${lineaTiempo(L,f,true,'filtroGlobal.n+=30;renderHistorialGlobal()')}</div>
+      <div class="estrecha">${avisos.length?`<section><div class="tit"><h3>Próximos avisos</h3></div>${avisos.map(({v,a})=>`<button class="mov" onclick="abrirVehiculo('${sid(v.id)}')">${disco(T[a.nombre],34)}<span class="txt"><b style="font-weight:600;font-size:14px;color:${COLOR[a.nivel]}">${a.aviso}</b><br><small>${esc(nombreV(v))}</small></span>${ico('ir',18)}</button>`).join('')}</section>`:''}${bloqueGasto(veh.filter(v=>!f.veh||v.id===f.veh))}</div></div></div>`;
+}
+function tipoGlobal(k) { filtroGlobal.tipo=k; filtroGlobal.n=30; renderHistorialGlobal(); }
+function tipoFicha(k) { filtroFicha.tipo=k; filtroFicha.n=10; pintarHistorialFicha(); }
+function pintarHistorialFicha() {
+  const v = myVehicles().find(x=>x.id===currentVehicleId), box = document.getElementById('hist-ficha');
+  if (!v||!box) return;
+  const L = eventos(v);
+  box.innerHTML = (new Set(L.map(e=>e.tipo)).size>1 ? `<div class="filtros chips">${chipsTipo(L,filtroFicha,'tipoFicha')}</div>` : '') + lineaTiempo(L,filtroFicha,false,'filtroFicha.n+=20;pintarHistorialFicha()');
+}
+
+// ── Registrar: un único botón para anotar cualquier cosa ──
+function abrirRegistrar(vid) {
+  const veh = myVehicles().filter(canEdit).sort((a,b)=>!!a.vendido-!!b.vendido);
+  if (!vid && paginaActual==='vehiculo') vid = currentVehicleId;
+  const sel = veh.some(v=>v.id===vid) ? vid : veh.length===1 ? veh[0].id : '';
+  modalType = 'registrar'; editId = null;
+  document.getElementById('modal-title').textContent = '¿Qué quieres registrar?';
+  document.getElementById('modal-save-btn').style.display = 'none';
+  document.getElementById('modal-body').innerHTML = (veh.length ? `<div class="form-row"><div class="form-group"><label for="reg-veh">Vehículo</label><select id="reg-veh" onchange="this.style.borderColor=''"><option value="">Elige un vehículo</option>${veh.map(v=>`<option value="${esc(v.id)}" ${v.id===sel?'selected':''}>${esc(nombreV(v))}${v.matricula?' · '+esc(v.matricula):''}${v.vendido?' (vendido)':''}</option>`).join('')}</select><span id="reg-msg" role="alert" style="color:var(--red);font-size:14px"></span></div></div>
+    <div class="reg">${Object.entries(TIPOS).map(([k,t])=>`<button type="button" onclick="elegirRegistro('${t.form}')">${disco(k)}<span style="flex:1"><b>${{viaje:'Viaje',nota:'Anotación'}[k]||t.n}</b><small>${t.d}</small></span></button>`).join('')}</div><hr class="form-sep">` : '')
+    + `<button type="button" class="btn" onclick="openModal('vehiculo')">${ico('mas',18)}Añadir un vehículo nuevo</button>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function elegirRegistro(form) {
+  const s = document.getElementById('reg-veh');
+  if (!s.value) { document.getElementById('reg-msg').textContent = 'Elige primero el vehículo.'; s.style.borderColor='var(--red)'; s.focus(); return; }
+  openModal(form, s.value);
 }
 
 // ================================================================
 // VEHICLE PAGE
 // ================================================================
-const abiertas = new Set();  // secciones que el usuario tiene abiertas
-
-function seccion(html, clave, titulo, resumen) {
-  if (!html) return '';
-  const t = document.createElement('template');
-  t.innerHTML = html;
-  const body = t.content.querySelector('.sb-body');
-  const acciones = t.content.querySelector('.sb-header > :not(h3)');
-  let barra = '';
-  if (acciones) { acciones.style.margin='14px 20px 0'; barra = acciones.outerHTML; }
-  const k = currentVehicleId+':'+clave;
-  return `<details class="section-block" data-k="${k}" ${abiertas.has(k)?'open':''} ontoggle="this.open?abiertas.add(this.dataset.k):abiertas.delete(this.dataset.k)">
-    <summary class="sb-header"><span><strong>${titulo}</strong><span class="veh-extra">${resumen}</span></span></summary>${barra}${body.outerHTML}</details>`;
-}
-
 function renderVehiclePage() {
   const pg = document.getElementById('page-vehiculo');
   const v = myVehicles().find(x=>x.id===currentVehicleId);
   if (!v) { pg.innerHTML = `<div class="empty"><p>Selecciona un vehículo</p></div>`; return; }
-  const e = estado(v);
-  const linea = (...p) => p.filter(x=>x&&x!=='—').map(esc).join(' · ') || 'Sin datos';
-  const fila = (n,val,color) => `<div class="estado-fila"><span>${n}</span><strong style="color:${color||'var(--text)'}">${val}</strong></div>`;
-
-  let html = `<div class="page-header">
-    <div><button class="volver" onclick="showPage('dashboard');setMobNav('dashboard')">‹ Mis vehículos</button>
-    <h2>${esc(v.marca)} ${esc(v.modelo)}</h2>
-    <div class="subtitle">${esc(v.matricula||'Sin matrícula')}${v.vendido?' · Vendido el '+fmtDate(v.fechaVenta):''}${!isOwner(v)?' · Compartido contigo ('+(canEdit(v)?'puedes editar':'solo lectura')+')':''}</div></div>
-    <div style="display:flex;gap:8px">
-      ${canEdit(v) ? `<button class="btn small" onclick="openModal('vehiculo','${v.id}','${v.id}')">✎ Editar</button>` : ''}
-    </div>
-  </div><div class="content-body"><div class="section-block"><div class="sb-body">`;
-  html += fila('Kilómetros', e.km ? fmtKm(e.km)+(e.kmAnio?' · '+e.kmAnio:'') : 'Sin datos');
-  if (!v.vendido) html += e.filas.map(f=>fila(f.nombre, f.valor, COLOR[f.nivel])).join('');
-  html += `</div></div>`;
-
-  const t = ultimo(v.talleres), i = ultimo(v.itvs), h = ultimo(v.historial), j = ultimo(v.viajes), s = v.seguro||{};
-  html += seccion(renderTalleres(v),'taller','Taller', t?linea(fmtDate(t.fecha),t.descripcion||t.taller,fmtMoney(t.importe)):'Sin entradas');
-  html += seccion(renderITVs(v),'itv','ITV', i?linea(fmtDate(i.fecha),i.lugar):'Sin ITV');
-  html += seccion(renderSeguro(v),'seguro','Seguro', linea(s.compania, s.importe?fmtMoney(s.importe)+' al año':''));
-  const un = getNeus(v)[0];
-  html += seccion(renderNeumaticos(v),'neu','Neumáticos', un?linea(un.fecha?fmtDate(un.fecha):'',un.descripcion||POS[un.pos][0]):'Sin registros');
-  html += seccion(renderHistorial(v),'hist','Anotaciones', h?linea(fmtDate(h.fecha),h.nota):'Sin anotaciones');
-  html += seccion(renderViajes(v),'viajes','Viajes', j?linea(fmtDate(j.fecha),j.destino):'Sin viajes');
-
-  html += seccion(renderDocsBlock(v),'docs','Documentos', 'Fotos y archivos');
-  const dato = (n,x) => `<div class="info-item"><div class="lbl">${n}</div><div class="val">${esc(x)}</div></div>`;
-  const datos = `<div><div class="sb-body"><div class="info-grid">
-    ${dato('Tipo',fmt(v.tipo))}${dato('Motor',fmt(v.motor))}${dato('Potencia',v.potencia?v.potencia+' CV':'—')}
-    ${dato('Revisar cada',v.revisionKm?fmtKm(v.revisionKm):'—')}${dato('Presión delantera',v.presionDel?v.presionDel+' bar':'—')}${dato('Presión trasera',v.presionTras?v.presionTras+' bar':'—')}
-    ${v.vendido?dato('Comprador',fmt(v.comprador))+dato('KM a la venta',fmtKm(v.kmVenta)):''}
-  </div>${!v.vendido&&canEdit(v)?`<button class="btn small" style="margin-top:14px" onclick="openModal('venta','${v.id}')">+ Registrar venta</button>`:''}</div></div>`;
-  html += seccion(datos,'datos','Datos del vehículo', linea(v.motor, v.potencia?v.potencia+' CV':''));
-  const n = (v.shares||[]).length;
-  html += seccion(renderShares(v),'shares','Compartido con', n?n+' usuario'+(n>1?'s':''):'Nadie');
-  pg.innerHTML = html + `</div>`;
+  if (filtroFicha.vid!==v.id) Object.assign(filtroFicha,{tipo:'todo',n:10,vid:v.id});
+  const e = estado(v), id = sid(v.id), edit = canEdit(v), s = getSeguros(v)[0]||{};
+  const dl = L => `<div class="dl">${L.filter(x=>x[1]).map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')||'<div><span>Sin datos</span></div>'}</div>`;
+  const titulo = (t,b='') => `<div class="tit"><h3>${t}</h3>${b}</div>`;
+  pg.innerHTML = `<div class="page-header"><div class="cabecera">${silueta(v,'#1c4fb0')}<div style="min-width:0"><h2>${esc(nombreV(v))}</h2><div class="meta">${v.matricula?`<span class="placa">${esc(v.matricula)}</span>`:''}${e.km?`<b>${fmtKm(e.km)}</b>`:''}<span>${esc(v.tipo||'')}</span></div></div></div>${edit?botonRegistrar(v.id):''}</div>
+  <div class="content-body">${v.vendido?`<p style="margin-bottom:14px;color:var(--text2)">Vendido el ${fmtDate(v.fechaVenta)}${v.comprador?' a '+esc(v.comprador):''}${v.kmVenta?', con '+fmtKm(v.kmVenta):''}</p>`:''}
+  ${!isOwner(v)?`<p style="margin-bottom:14px;color:var(--text2)">Compartido contigo: ${edit?'puedes editar':'solo lectura'}</p>`:''}
+  ${v.vendido?'':`<div class="fichas">${[...e.filas].sort((a,b)=>b.nivel-a.nivel).map(f=>`<div class="f${f.nivel}">${f.nombre}<b>${f.a}</b>${f.b||''}</div>`).join('')}</div>`}
+  <div class="cols"><section class="ancha">${titulo('Historial')}<div id="hist-ficha"></div></section>
+  <div class="estrecha">
+    <section>${titulo('Datos', edit?`<button class="btn small" onclick="openModal('vehiculo','${id}','${id}')">Editar</button>`:'')}${dl([['Motor',v.motor],['Potencia',v.potencia&&v.potencia+' CV'],['Uso medio',e.kmAnio],['Revisar cada',v.revisionKm&&fmtKm(v.revisionKm)],['Presión delantera',v.presionDel&&v.presionDel+' bar'],['Presión trasera',v.presionTras&&v.presionTras+' bar'],['Seguro',s.compania],['Póliza',s.poliza]])}
+      ${!v.vendido&&edit?`<button class="btn small" style="margin-top:8px" onclick="openModal('venta','${id}')">Registrar venta</button>`:''}</section>
+    ${v.vendido?'':neumaticosMontados(v,e.km)}
+    ${renderDocsBlock(v)}${renderShares(v)}
+  </div></div></div>`;
+  pintarHistorialFicha();
   loadDocs(v.id);
+}
+
+function neumaticosMontados(v, km) {
+  const m = montados(v), L = getNeus(v).filter(n=>Object.values(m).includes(n));
+  if (!L.length) return '';
+  return `<section><div class="tit"><h3>Neumáticos montados</h3></div><div class="gasto">${L.map(n => {
+    const donde = POS[n.pos][1].filter(r=>m[r]===n).map(r=>RUEDA[r]).join(', ');
+    const pct = n.pos!=='rep'&&km&&n.kmEsperados ? Math.max(0,Math.round((km-n.km)/n.kmEsperados*100)) : null, k = pct>=90?2:pct>=70?1:0;
+    return `<div><span><span>${donde}</span>${pct===null?'':`<b style="color:${k?COLOR[k]:'inherit'}">${pct} %</b>`}</span><small style="font-size:13px;color:var(--text3)">${esc(n.descripcion||'Sin descripción')}${pct===null?'':', '+fmtKm(Math.max(0,km-n.km))+' de '+fmtKm(n.kmEsperados)}</small>${pct===null?'':`<span class="barra"><i style="width:${Math.min(100,pct)}%;background:${['#4d7fd6','#d98a12','#c8351c'][k]}"></i></span>`}</div>`; }).join('')}</div></section>`;
 }
 
 // Historial de seguros. v.seguro guarda siempre una copia del vigente
@@ -1053,148 +1283,6 @@ function diffSeguro(actual, previo) {
   return `<span style="color:var(--${d>0?'red':d<0?'green':'text2'});white-space:nowrap">${sign}${fmtMoney(d)} (${sign}${pct} %)</span>`;
 }
 
-function renderSeguro(v) {
-  const list = getSeguros(v), edit = canEdit(v);
-  let html = `<div class="section-block"><div class="sb-header"><h3>Seguro</h3>
-    ${edit ? `<button class="btn small" onclick="openModal('seguro','${v.id}')">+ ${list.length?'Renovar':'Añadir'}</button>` : ''}
-  </div><div class="sb-body">`;
-  if (!list.length) return html + `<div class="empty" style="padding:20px 0"><p>Sin seguro registrado</p></div></div></div>`;
-  html += `<div style="overflow-x:auto"><table class="hist-table"><thead><tr><th>Vencimiento</th><th>Compañía</th><th>Póliza</th><th>Importe</th><th>Diferencia</th><th>Descripción</th><th></th></tr></thead><tbody>`;
-  list.forEach((s,i) => {
-    let estado = '';
-    if (i === 0 && s.vencimiento) {
-      const dl = Math.round((new Date(s.vencimiento+'T12:00:00') - new Date())/86400000);
-      estado = `<br><span class="badge ${dl<30?'danger':dl<90?'warn':'ok'}">${dl<0?'Vencido':'Vigente, '+dl+'d'}</span>`;
-    }
-    html += `<tr><td class="date">${fmtDate(s.vencimiento)}${estado}</td>
-      <td>${esc(fmt(s.compania))}</td><td>${esc(fmt(s.poliza))}</td>
-      <td class="amount">${fmtMoney(s.importe || null)}</td><td>${diffSeguro(s, list[i+1])}</td>
-      <td class="desc">${esc(fmt(s.descripcion))}</td>
-      <td style="white-space:nowrap">${edit ? `<button class="btn small" aria-label="Editar" onclick="openModal('seguro','${v.id}','${s.id}')">✎</button>
-        <button class="btn small danger" aria-label="Eliminar" onclick="deleteSeguro('${v.id}','${s.id}')">✕</button>` : ''}</td></tr>`;
-  });
-  return html + `</tbody></table></div></div></div>`;
-}
-
-function renderTalleres(v) {
-  const ts = (v.talleres||[]).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
-  const canEditV_t = canEdit(v);
-  let html = `<div class="section-block"><div class="sb-header"><h3>Historial de taller</h3>
-    ${canEditV_t ? `<button class="btn small" onclick="openModal('taller','${v.id}')">+ Añadir</button>` : ''}
-  </div><div class="sb-body">`;
-  if (!ts.length) { html += `<div class="empty" style="padding:20px 0"><p>Sin entradas de taller</p></div>`; }
-  else {
-    html += `<div style="overflow-x:auto"><table class="hist-table"><thead><tr><th>Fecha</th><th>Taller</th><th>KM</th><th>Importe</th><th>Descripción</th><th></th></tr></thead><tbody>`;
-    ts.forEach(t => {
-      const detHtml = (t.items||[]).map(it=>`<div style="display:flex;gap:12px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border)">
-        <span style="flex:1">${it.concepto}</span><span style="color:var(--text3)">${it.cantidad}</span>
-        <span style="color:var(--accent);font-family:'Syne'">${fmtMoney(it.importe)}</span></div>`).join('');
-      html += `<tr>
-        <td class="date">${fmtDate(t.fecha)}</td><td>${fmt(t.taller)}</td><td>${fmtKm(t.km)}</td>
-        <td class="amount">${fmtMoney(t.importe)}</td><td class="desc">${fmt(t.descripcion)}</td>
-        <td style="white-space:nowrap">
-          ${canEditV_t ? `<button class="btn small" onclick="openModal('taller','${v.id}','${t.id}')">✎</button>
-          <button class="btn small danger" onclick="deleteItem('talleres','${v.id}','${t.id}')">✕</button>` : ''}
-        </td></tr>`;
-      if (t.items&&t.items.length) html += `<tr><td colspan="6" style="padding:0 0 12px 0"><div style="background:var(--bg3);border-radius:8px;padding:12px;margin-top:-4px">${detHtml}</div></td></tr>`;
-    });
-    html += `</tbody></table></div>`;
-  }
-  return html+'</div></div>';
-}
-
-function renderITVs(v) {
-  const its = (v.itvs||[]).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
-  const canEditV_i = canEdit(v);
-  let html = `<div class="section-block"><div class="sb-header"><h3>Historial de ITV</h3>
-    ${canEditV_i ? `<button class="btn small" onclick="openModal('itv','${v.id}')">+ Añadir</button>` : ''}
-  </div><div class="sb-body">`;
-  if (!its.length) html += `<div class="empty" style="padding:20px 0"><p>Sin ITV registradas</p></div>`;
-  else {
-    html += `<div style="overflow-x:auto"><table class="hist-table"><thead><tr><th>Fecha ITV</th><th>Vencimiento</th><th>Lugar</th><th>KM</th><th>Importe</th><th>Observaciones</th><th></th></tr></thead><tbody>`;
-    its.forEach(it => {
-      const exp = it.vencimiento ? new Date(it.vencimiento+'T12:00:00') : null;
-      const dl = exp ? Math.round((exp - new Date())/(1000*60*60*24)) : null;
-      const vencBadge = dl !== null
-        ? `<span class="badge ${dl<0?'danger':dl<30?'danger':dl<90?'warn':'ok'}" style="margin-left:6px">${dl<0?'Vencida':dl+'d'}</span>`
-        : '';
-      html += `<tr>
-        <td class="date">${fmtDate(it.fecha)}</td>
-        <td class="date">${it.vencimiento ? fmtDate(it.vencimiento)+vencBadge : '—'}</td>
-        <td>${fmt(it.lugar)}</td>
-        <td>${fmtKm(it.km)}</td>
-        <td class="amount">${fmtMoney(it.importe)}</td>
-        <td class="desc">${fmt(it.observaciones)}</td>
-        <td style="white-space:nowrap">
-          ${canEditV_i ? `<button class="btn small" onclick="openModal('itv','${v.id}','${it.id}')">✎</button>
-          <button class="btn small danger" onclick="deleteItem('itvs','${v.id}','${it.id}')">✕</button>` : ''}
-        </td></tr>`;
-    });
-    html += `</tbody></table></div>`;
-  }
-  return html+'</div></div>';
-}
-
-function renderHistorial(v) {
-  const hs = (v.historial||[]).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
-  const canEditV_h = canEdit(v);
-  let html = `<div class="section-block"><div class="sb-header"><h3>Historial del vehículo</h3>
-    ${canEditV_h ? `<button class="btn small" onclick="openModal('historial','${v.id}')">+ Anotar</button>` : ''}
-  </div><div class="sb-body">`;
-  if (!hs.length) html += `<div class="empty" style="padding:20px 0"><p>Sin anotaciones</p></div>`;
-  else {
-    html += `<div style="overflow-x:auto"><table class="hist-table"><thead><tr><th>Fecha</th><th>KM</th><th>Nota</th><th></th></tr></thead><tbody>`;
-    hs.forEach(h => {
-      html += `<tr><td class="date" style="width:110px">${fmtDate(h.fecha)}</td><td style="white-space:nowrap">${h.km?fmtKm(h.km):'—'}</td><td>${h.nota||'—'}</td>
-        <td style="white-space:nowrap">
-          ${canEditV_h ? `<button class="btn small" onclick="openModal('historial','${v.id}','${h.id}')">✎</button>
-          <button class="btn small danger" onclick="deleteItem('historial','${v.id}','${h.id}')">✕</button>` : ''}
-        </td></tr>`;
-    });
-    html += `</tbody></table></div>`;
-  }
-  return html+'</div></div>';
-}
-
-function renderViajes(v) {
-  const vs = (v.viajes||[]).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
-  const canEditV_v = canEdit(v);
-  let html = `<div class="section-block"><div class="sb-header"><h3>Historial de viajes</h3>
-    ${canEditV_v ? `<button class="btn small" onclick="openModal('viaje','${v.id}')">+ Añadir</button>` : ''}
-  </div><div class="sb-body">`;
-  if (!vs.length) html += `<div class="empty" style="padding:20px 0"><p>Sin viajes registrados</p></div>`;
-  else {
-    vs.forEach(vj => {
-      const mapBtns = (vj.urls||[]).map((u,i) => u ?
-        `<a href="${u}" target="_blank" rel="noopener" class="btn small" style="text-decoration:none;color:var(--text)">
-          🗺 Ruta ${i+1}</a>` : '').join('');
-      html += `
-        <div style="padding:14px 0;border-bottom:1px solid var(--border)">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
-            <div style="flex:1;min-width:200px">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap">
-                <span class="date">${fmtDate(vj.fecha)}</span>
-                <strong style="font-size:14px">${fmt(vj.destino)}</strong>
-                ${vj.kmSalida ? `<span class="badge info" title="KM salida">⬆ ${fmtKm(vj.kmSalida)}</span>` : ''}
-                ${vj.km ? `<span class="badge ok" title="KM recorridos">↔ ${fmtKm(vj.km)}</span>` : ''}
-              </div>
-              ${vj.descripcion ? `<div style="font-size:13px;color:var(--text2);margin-bottom:4px">${vj.descripcion}</div>` : ''}
-              ${vj.notas ? `<div style="font-size:12px;color:var(--text3)">${vj.notas}</div>` : ''}
-              ${mapBtns ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${mapBtns}</div>` : ''}
-            </div>
-            <div style="display:flex;gap:6px;flex-shrink:0">
-              ${canEditV_v ? `<button class="btn small" onclick="openModal('viaje','${v.id}','${vj.id}')">✎</button>
-              <button class="btn small danger" onclick="deleteItem('viajes','${v.id}','${vj.id}')">✕</button>` : ''}
-            </div>
-          </div>
-        </div>`;
-    });
-    // Remove last border
-    html = html.replace(/border-bottom:1px solid var\(--border\)(?!.*border-bottom:1px solid var\(--border\))/, 'border-bottom:none');
-  }
-  return html+'</div></div>';
-}
-
 // ================================================================
 // NEUMATICOS (historial)
 // ================================================================
@@ -1224,35 +1312,6 @@ function deleteNeu(vehicleId, id) {
   if (!v || !canEdit(v) || !confirm('¿Eliminar este registro? La entrada de Taller, si la hay, no se borra.')) return;
   setNeus(v, getNeus(v).filter(x=>x.id!==id));
   saveDB(); renderAll(); showPage('vehiculo');
-}
-
-function renderNeumaticos(v) {
-  const list = getNeus(v), m = montados(v), edit = canEdit(v), km = estado(v).km;
-  const activos = list.filter(n=>Object.values(m).includes(n));
-  const tarjeta = (n, actual) => {
-    const ruedas = POS[n.pos]?.[1] || [];
-    let uso = '';
-    if (actual && n.pos!=='rep' && km && n.kmEsperados) {
-      const hechos = Math.max(0, km-n.km), pct = Math.round(hechos/n.kmEsperados*100);
-      uso = `<strong style="color:${COLOR[pct>=90?2:pct>=70?1:0]}">${fmtKm(hechos)} de ${fmtKm(n.kmEsperados)} (${pct} %)</strong>`;
-    } else if (!actual) {
-      // duró hasta el primer cambio posterior en cualquiera de sus ruedas
-      const sig = list.slice(0,list.indexOf(n)).reverse().find(x=>(POS[x.pos]?.[1]||[]).some(r=>ruedas.includes(r)));
-      if (sig && n.pos!=='rep') uso = `<span>Duró ${fmtKm(sig.km-n.km)}${n.kmEsperados?' de '+fmtKm(n.kmEsperados)+' esperados':''}</span>`;
-    }
-    const donde = actual ? ruedas.filter(r=>m[r]===n).map(r=>RUEDA[r]).join(', ') : POS[n.pos]?.[0];
-    return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
-      <div class="veh-extra">${donde}</div><strong>${esc(n.descripcion||'Sin descripción')}</strong>
-      <span class="veh-extra">${[n.fecha?fmtDate(n.fecha):'', esc(n.lugar), fmtKm(n.km), n.importe?fmtMoney(n.importe):''].filter(Boolean).join(' · ')}</span>${uso}
-      ${edit?`<div style="margin-top:6px;display:flex;gap:6px"><button class="btn small" aria-label="Editar" onclick="openModal('neu','${v.id}','${n.id}')">✎</button>
-      <button class="btn small danger" aria-label="Eliminar" onclick="deleteNeu('${v.id}','${n.id}')">✕</button></div>`:''}</div>`;
-  };
-  const viejos = list.filter(n=>!activos.includes(n));
-  return `<div class="section-block"><div class="sb-header"><h3>Neumáticos</h3>
-    ${edit?`<button class="btn small" onclick="openModal('neu','${v.id}')">+ Añadir</button>`:''}</div><div class="sb-body">
-    ${activos.map(n=>tarjeta(n,true)).join('') || '<div class="empty" style="padding:20px 0"><p>Sin neumáticos registrados</p></div>'}
-    ${viejos.length?`<details style="margin-top:12px"><summary style="cursor:pointer">Anteriores (${viejos.length})</summary>${viejos.map(n=>tarjeta(n,false)).join('')}</details>`:''}
-  </div></div>`;
 }
 
 function buildNeuForm(e, v, nuevo) {
@@ -1288,11 +1347,11 @@ function renderShares(v) {
     shares.forEach(s => {
       const u = DB.users.find(u => u.id === s.userId);
       html += `<tr>
-        <td style="font-family:'Syne'">${s.username}</td>
+        <td style="font-family:'Inter'">${s.username}</td>
         <td>${u ? u.nombre : '—'}</td>
         <td>
           <select onchange="changeShareMode('${v.id}','${s.userId}',this.value)"
-            style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:4px 8px;border-radius:6px;font-family:'DM Sans';font-size:12px">
+            style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:4px 8px;border-radius:6px;font-family:'Inter';font-size:13px">
             <option value="ver"    ${s.modo==='ver'   ?'selected':''}>👁 Solo ver</option>
             <option value="editar" ${s.modo==='editar'?'selected':''}>✎ Editar</option>
           </select>
@@ -1350,8 +1409,8 @@ function renderBuscar() {
   <div class="content-body">
     <div id="search-filter" role="group" aria-label="Vehículos en los que buscar"></div>
     <input type="text" id="search-input" placeholder="Ej: batería, aceite, frenos, correa…"
-      oninput="doSearch()" style="width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'DM Sans';font-size:14px;margin-bottom:20px">
-    <div id="search-results"><div class="empty"><div class="em-icon">◎</div><p>Escribe para buscar</p></div></div>
+      oninput="doSearch()" style="width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'Inter';font-size:14px;margin-bottom:20px">
+    <div id="search-results"><div class="empty"><p>Escribe para buscar</p></div></div>
   </div>`;
   pintarFiltro();
 }
@@ -1372,13 +1431,13 @@ function doSearch() {
   res.innerHTML = found.map(({v,t,it}) => `
     <div class="result-card">
       <div class="rc-header">
-        <span class="rc-concept">${it.concepto}</span>
-        <span class="badge info">${v.marca} ${v.modelo}</span>
-        <span style="font-family:'Syne';letter-spacing:1px;font-size:12px;color:var(--text3)">${v.matricula||''}</span>
+        <span class="rc-concept">${esc(it.concepto)}</span>
+        <span class="badge info">${esc(nombreV(v))}</span>
+        <span style="font-family:'Inter';letter-spacing:1px;font-size:13px;color:var(--text3)">${esc(v.matricula||'')}</span>
       </div>
       <div class="rc-body">
         <div class="info-item"><div class="lbl">Fecha</div><div class="val">${fmtDate(t.fecha)}</div></div>
-        <div class="info-item"><div class="lbl">Taller</div><div class="val">${fmt(t.taller)}</div></div>
+        <div class="info-item"><div class="lbl">Taller</div><div class="val">${esc(fmt(t.taller))}</div></div>
         <div class="info-item"><div class="lbl">KM entonces</div><div class="val">${fmtKm(t.km)}</div></div>
         <div class="info-item"><div class="lbl">Precio concepto</div><div class="val" style="color:var(--accent)">${fmtMoney(it.importe)}</div></div>
         <div class="info-item"><div class="lbl">Factura total</div><div class="val" style="color:var(--accent)">${fmtMoney(t.importe)}</div></div>
@@ -1456,12 +1515,14 @@ function openModal(type, vehicleId, itemId) {
     body.innerHTML = buildAdminPanel();
   }
 
+  if (v && ['venta','seguro','neu','taller','itv','historial','viaje'].includes(type)) title.textContent += ' · ' + nombreV(v);
   overlay.classList.add('open');
 }
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
   modalType = null; editId = null; subItems = []; pendingDoc = null;
+  setMobNav({vehiculo:'vehiculos'}[paginaActual]||paginaActual);
 }
 
 function val(id) { const el=document.getElementById(id); return el?el.value:''; }
@@ -1556,7 +1617,7 @@ async function saveModal() {
   if (!ok) { currentVehicleId = anterior; renderAll(); showPage(paginaActual); return; }  // el formulario sigue abierto
   closeModal();
   renderAll();
-  showPage('vehiculo');
+  showPage('vehiculo'); setMobNav('vehiculos');
 }
 
 async function deleteVehicle(id) {
@@ -1602,7 +1663,7 @@ function buildVehiculoForm(e) {
     <div class="form-group"><label>Presión neumático trasero (bar)</label><input id="v-presionTras" type="number" step="0.1" value="${e.presionTras||''}" placeholder="2.4"></div>
   </div>
   <hr class="form-sep">
-  <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px">Compra</div>
+  <div style="font-size:13px;color:var(--text3);margin-bottom:12px">Compra</div>
   <div class="form-row cols-2">
     <div class="form-group"><label>Fecha de compra</label><input id="v-fechaCompra" type="date" value="${e.fechaCompra||today()}"></div>
     <div class="form-group"><label>KM al comprar</label><input id="v-kmCompra" type="number" value="${e.kmCompra||''}"></div>
@@ -1613,7 +1674,7 @@ function buildVehiculoForm(e) {
   </div>
   <div class="form-row"><div class="form-group"><label>Notas de compra</label><textarea id="v-notasCompra">${e.notasCompra||''}</textarea></div></div>
   <hr class="form-sep">
-  <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px">Venta <span style="font-weight:400;font-style:italic">(dejar vacío si no está vendido)</span></div>
+  <div style="font-size:13px;color:var(--text3);margin-bottom:12px">Venta <span style="font-weight:400;font-style:italic">(dejar vacío si no está vendido)</span></div>
   <div class="form-row cols-2">
     <div class="form-group"><label>Fecha de venta</label><input id="v-fechaVenta" type="date" value="${e.fechaVenta||''}"></div>
     <div class="form-group"><label>KM a la venta</label><input id="v-kmVenta" type="number" value="${e.kmVenta||''}"></div>
@@ -1658,7 +1719,7 @@ function buildTallerForm(e) {
   </div>
   <div class="form-row"><div class="form-group"><label>Descripción breve</label><input id="t-descripcion" value="${e.descripcion||''}"></div></div>
   <hr class="form-sep">
-  <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px">Detalle de conceptos</div>
+  <div style="font-size:13px;color:var(--text3);margin-bottom:8px">Detalle de conceptos</div>
   <div id="sub-items-container"></div>
   <button class="add-sub-btn" onclick="addSubItem()">+ Añadir concepto</button>`;
 }
@@ -1706,7 +1767,7 @@ function buildViajeForm(e) {
     <label>Notas</label><textarea id="vj-notas">${e.notas||''}</textarea>
   </div></div>
   <hr class="form-sep">
-  <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">URLs de Google Maps (hasta 2 rutas)</div>
+  <div style="font-size:13px;color:var(--text3);margin-bottom:10px">URLs de Google Maps (hasta 2 rutas)</div>
   <div class="form-group" style="margin-bottom:10px">
     <label>Ruta 1</label>
     <input id="vj-url-0" value="${url0}" placeholder="https://maps.app.goo.gl/…">
@@ -1724,7 +1785,7 @@ function buildShareForm(v) {
   const available = DB.users.filter(u => u.id !== currentUser.id && !sharedIds.includes(u.id));
 
   let html = `<div style="margin-bottom:16px">
-    <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">Añadir usuario</div>`;
+    <div style="font-size:13px;color:var(--text3);margin-bottom:10px">Añadir usuario</div>`;
 
   if (!available.length) {
     html += `<p style="font-size:13px;color:var(--text2)">No hay más usuarios disponibles para compartir.</p>`;
@@ -1751,11 +1812,11 @@ function buildShareForm(v) {
 
   if (shares.length) {
     html += `<hr class="form-sep">
-    <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">Accesos activos</div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:10px">Accesos activos</div>
     <table class="hist-table"><thead><tr><th>Usuario</th><th>Permiso</th><th></th></tr></thead><tbody>`;
     shares.forEach(s => {
       html += `<tr>
-        <td style="font-family:'Syne'">${s.username}</td>
+        <td style="font-family:'Inter'">${s.username}</td>
         <td><span class="badge ${s.modo==='editar'?'warn':'info'}">${s.modo==='editar'?'✎ Editar':'👁 Ver'}</span></td>
         <td><button class="btn small danger" onclick="revokeShareFromModal('${v.id}','${s.userId}')">Revocar</button></td>
       </tr>`;
@@ -1802,7 +1863,7 @@ function buildPerfilForm(u) {
     <div class="form-group"><label>Email</label><input id="p-email" type="email" value="${u.email||''}" disabled style="opacity:0.5"></div>
   </div>
   <hr class="form-sep">
-  <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px">Cambiar contraseña (dejar vacío para no cambiar)</div>
+  <div style="font-size:13px;color:var(--text3);margin-bottom:12px">Cambiar contraseña (dejar vacío para no cambiar)</div>
   <div class="form-row cols-3">
     <div class="form-group"><label>Contraseña actual</label><input id="p-pass-old" type="password"></div>
     <div class="form-group"><label>Nueva contraseña</label><input id="p-pass-new" type="password"></div>
@@ -1848,15 +1909,15 @@ function buildAdminPanel() {
   let html = `
   <!-- USUARIOS -->
   <div style="margin-bottom:20px">
-    <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">Usuarios registrados</div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:10px">Usuarios registrados</div>
     <table class="hist-table"><thead><tr><th>Usuario</th><th>Nombre</th><th>Email</th><th>Alta</th><th>Rol</th><th></th></tr></thead><tbody>`;
   users.forEach(u => {
     html += `<tr>
-      <td style="font-family:'Syne'">${u.username}</td>
-      <td>${u.nombre||'—'}</td><td style="font-size:12px;color:var(--text2)">${u.email||'—'}</td>
+      <td style="font-family:'Inter'">${u.username}</td>
+      <td>${u.nombre||'—'}</td><td style="font-size:13px;color:var(--text2)">${u.email||'—'}</td>
       <td class="date">${fmtDate(u.fechaAlta)}</td>
       <td><span class="badge ${u.role==='admin'?'warn':'info'}">${u.role||'user'}</span></td>
-      <td>${u.id!==currentUser.id?`<button class="btn small danger" onclick="adminResetPass('${u.id}')">Enviar cambio de clave</button>`:'<span style="color:var(--text3);font-size:12px">tú</span>'}</td>
+      <td>${u.id!==currentUser.id?`<button class="btn small danger" onclick="adminResetPass('${u.id}')">Enviar cambio de clave</button>`:'<span style="color:var(--text3);font-size:13px">tú</span>'}</td>
     </tr>`;
   });
   html += `</tbody></table></div>
@@ -1864,14 +1925,14 @@ function buildAdminPanel() {
   <!-- INVITACIONES -->
   <div style="margin-bottom:20px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px">Invitaciones activas</div>
+      <div style="font-size:13px;color:var(--text3);">Invitaciones activas</div>
       <button class="btn small primary" onclick="generateInvite()">+ Generar código</button>
     </div>
     <div id="invite-list">`;
   if (!invs.length) html += `<div style="font-size:13px;color:var(--text3);padding:10px 0">Sin invitaciones pendientes</div>`;
   else invs.forEach(i => {
     html += `<div class="invite-code-box">
-      <div style="font-size:12px;color:var(--text3)">Creada por ${i.createdBy}</div>
+      <div style="font-size:13px;color:var(--text3)">Creada por ${i.createdBy}</div>
       <div class="code">${i.code}</div>
       <div class="exp">Expira: ${fmtDate(i.expiresAt)} · <a style="color:var(--red);cursor:pointer" onclick="revokeInvite('${i.code}')">Revocar</a></div>
     </div>`;
@@ -1880,11 +1941,11 @@ function buildAdminPanel() {
 
   <!-- LOGS -->
   <div>
-    <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">Últimas conexiones</div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:10px">Últimas conexiones</div>
     <table class="hist-table"><thead><tr><th>Usuario</th><th>Acción</th><th>Fecha/hora</th></tr></thead><tbody>`;
   logs.forEach(l => {
     const icons = {login:'→',logout:'←',register:'✦'};
-    html += `<tr><td style="font-family:'Syne'">${l.username}</td>
+    html += `<tr><td style="font-family:'Inter'">${l.username}</td>
       <td><span class="badge ${l.action==='login'?'ok':l.action==='logout'?'info':'warn'}">${icons[l.action]||''} ${l.action}</span></td>
       <td class="date">${new Date(l.ts).toLocaleString('es-ES')}</td></tr>`;
   });
@@ -1930,7 +1991,7 @@ function showToast(msg, error) {
   if (!t) {
     t = document.createElement('div');
     t.id = 'toast';
-    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,0.4);transition:opacity 0.4s;font-family:DM Sans,sans-serif;width:max-content;max-width:90vw';
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;z-index:9999;box-shadow:0 4px 20px rgba(20,30,45,0.18);transition:opacity 0.4s;font-family:Inter,sans-serif;width:max-content;max-width:90vw';
     document.body.appendChild(t);
   }
   t.textContent = msg;
@@ -2017,7 +2078,7 @@ async function loadDocs(vehicleId) {
       docList[d.id] = { ...d, vid: vehicleId };
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)">
         <div style="flex:1;min-width:180px"><strong>${esc(d.descripcion)}</strong>
-          <div style="font-size:12px;color:var(--text2)">Subido por ${esc(d.username)} el ${new Date(d.ts).toLocaleDateString('es-ES')}, ${fmtSize(d.size)}</div></div>
+          <div style="font-size:13px;color:var(--text2)">Subido por ${esc(d.username)} el ${new Date(d.ts).toLocaleDateString('es-ES')}, ${fmtSize(d.size)}</div></div>
         <div style="display:flex;gap:6px">
           <button class="btn small" onclick="viewDoc('${d.id}')">Ver</button>
           <button class="btn small" onclick="downloadDoc('${d.id}')">Descargar</button>
@@ -2151,21 +2212,16 @@ function setMobNav(page) {
 function showMobVehiculos() {
   setMobNav('vehiculos');
   // Show vehicle picker as modal on mobile
-  const isMob = window.innerWidth <= 480;
+  const isMob = window.innerWidth <= 768;
   if (!isMob) { showPage('dashboard'); return; }
   const veh = myVehicles();
   const overlay = document.getElementById('modal-overlay');
   document.getElementById('modal-title').textContent = 'Mis vehículos';
   document.getElementById('modal-save-btn').style.display = 'none';
-  document.getElementById('modal-body').innerHTML = veh.length
-    ? veh.map(v => `<div onclick="selectMobVehicle('${v.id}')" style="padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:space-between">
-        <div>
-          <div style="font-weight:600;font-size:15px">${v.marca} ${v.modelo}</div>
-          <div style="font-size:12px;color:var(--text3);margin-top:2px">${v.matricula||'—'} · <span style="color:${v.vendido?'var(--red)':'var(--green)'}">${v.vendido?'Vendido':'Activo'}</span></div>
-        </div>
-        <span style="color:var(--text3)">›</span>
-      </div>`).join('')
-    : '<div class="empty"><p>No tienes vehículos todavía</p></div>';
+  document.getElementById('modal-body').innerHTML = (veh.length
+    ? veh.sort((a,b)=>!!a.vendido-!!b.vendido).map(v => `<button class="mov" onclick="selectMobVehicle('${sid(v.id)}')">${silueta(v)}<span class="txt"><b style="font-weight:600;font-size:16px">${esc(nombreV(v))}</b><br><small>${esc(v.matricula||'—')}${v.vendido?' · Vendido':''}</small></span>${ico('ir',18)}</button>`).join('')
+    : '<div class="empty"><p>No tienes vehículos todavía</p></div>')
+    + `<button class="btn" style="margin-top:16px" onclick="openModal('vehiculo')">${ico('mas',18)}Añadir vehículo</button>`;
   overlay.classList.add('open');
   modalType = '_mob_vehicle_picker';
 }
