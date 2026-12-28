@@ -572,7 +572,8 @@ async function initFirebaseSDK() {
 
 async function dbFetch(path, method='GET', body=null) {
   if (!firebaseToken) throw new Error('No auth token');
-  const url = FIREBASE_URL + path + '?auth=' + firebaseToken;
+  const silent = method === 'PUT' ? '&print=silent' : '';
+  const url = FIREBASE_URL + path + '?auth=' + firebaseToken + silent;
   const opts = { method, headers: { 'Content-Type': 'application/json' } };
   if (body) opts.body = JSON.stringify(body);
   const res = await fetch(url, opts);
@@ -583,7 +584,7 @@ async function dbFetch(path, method='GET', body=null) {
         firebaseToken = await firebaseAuth.currentUser.getIdToken(true);
       }
     } catch(e) {}
-    const res2 = await fetch(FIREBASE_URL + path + '?auth=' + firebaseToken, opts);
+    const res2 = await fetch(FIREBASE_URL + path + '?auth=' + firebaseToken + silent, opts);
     if (!res2.ok) throw new Error('HTTP ' + res2.status);
     const txt2 = await res2.text();
     return txt2 ? JSON.parse(txt2) : null;
@@ -1153,7 +1154,6 @@ function renderVehiclePage() {
       <div class="info-item"><div class="lbl">Matrícula</div><div class="val mono">${fmt(v.matricula)}</div></div>
       <div class="info-item"><div class="lbl">Motor</div><div class="val">${fmt(v.motor)}</div></div>
       <div class="info-item"><div class="lbl">Potencia</div><div class="val">${v.potencia?v.potencia+' CV':'—'}</div></div>
-      <div class="info-item"><div class="lbl">Consumo medio</div><div class="val">${v.consumoMedio?v.consumoMedio+' L/100km':'—'}</div></div>
       <div class="info-item"><div class="lbl">Revisar cada</div><div class="val">${v.revisionKm?fmtKm(v.revisionKm):'—'}</div></div>
       <div class="info-item"><div class="lbl">Presión delantera</div><div class="val">${v.presionDel?v.presionDel+' bar':'—'}</div></div>
       <div class="info-item"><div class="lbl">Presión trasera</div><div class="val">${v.presionTras?v.presionTras+' bar':'—'}</div></div>
@@ -1170,9 +1170,10 @@ function renderVehiclePage() {
     </div>`;
   }
 
-  html += renderShares(v) + renderNeumaticos(v) + renderSeguro(v) + renderTalleres(v) + renderITVs(v) + renderHistorial(v) + renderViajes(v);
+  html += renderShares(v) + renderNeumaticos(v) + renderSeguro(v) + renderTalleres(v) + renderITVs(v) + renderHistorial(v) + renderViajes(v) + renderDocsBlock(v);
   html += `</div>`;
   pg.innerHTML = html;
+  loadDocs(v.id);
 }
 
 function renderSeguro(v) {
@@ -1562,12 +1563,13 @@ function openModal(type, vehicleId, itemId) {
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
-  modalType = null; editId = null; subItems = [];
+  modalType = null; editId = null; subItems = []; pendingDoc = null;
 }
 
 function val(id) { const el=document.getElementById(id); return el?el.value:''; }
 
 async function saveModal() {
+  if (modalType==='doc') return uploadDoc();
   const v = myVehicles().find(x=>x.id===currentVehicleId);
 
   if (modalType==='vehiculo') {
@@ -1580,7 +1582,6 @@ async function saveModal() {
       id: editId||uid(), userId: currentUser.id,
       tipo:val('v-tipo'), marca:val('v-marca'), modelo:val('v-modelo'),
       matricula:val('v-matricula'), motor:val('v-motor'), potencia:val('v-potencia'),
-      consumoMedio:val('v-consumoMedio'),
       revisionKm:val('v-revisionKm'), presionDel:val('v-presionDel'), presionTras:val('v-presionTras'),
       neuDelKmMontaje:val('v-neuDelKmMontaje'), neuDelVida:val('v-neuDelVida'),
       neuTrasKmMontaje:val('v-neuTrasKmMontaje'), neuTrasVida:val('v-neuTrasVida'),
@@ -1648,6 +1649,7 @@ function deleteVehicle(id) {
   if (!confirm('¿Eliminar este vehículo y todos sus datos?')) return;
   DB.vehicles = DB.vehicles.filter(x=>x.id!==id);
   currentVehicleId = null;
+  deleteVehicleDocs(id);
   saveDB(); renderAll(); showPage('dashboard');
 }
 
@@ -1678,7 +1680,6 @@ function buildVehiculoForm(e) {
     <div class="form-group"><label>Potencia (CV)</label><input id="v-potencia" type="number" value="${e.potencia||''}"></div>
   </div>
   <div class="form-row cols-3">
-    <div class="form-group"><label>Consumo medio (L/100km)</label><input id="v-consumoMedio" type="number" step="0.1" value="${e.consumoMedio||''}" placeholder="6.5"></div>
     <div class="form-group"><label>Revisar cada (km)</label><input id="v-revisionKm" type="number" value="${e.revisionKm||''}" placeholder="15000"></div>
     <div class="form-group"><label>Presión neumático delantero (bar)</label><input id="v-presionDel" type="number" step="0.1" value="${e.presionDel||''}" placeholder="2.2"></div>
     <div class="form-group"><label>Presión neumático trasero (bar)</label><input id="v-presionTras" type="number" step="0.1" value="${e.presionTras||''}" placeholder="2.4"></div>
@@ -2066,6 +2067,167 @@ function renderSubItems() {
     </div>`;
   });
   c.innerHTML = html;
+}
+
+// ================================================================
+// DOCUMENTOS (fuera de /db para no cargarlos con el resto)
+// /docsMeta/{vehiculo}/{doc}  datos de la lista
+// /docsData/{doc}             contenido en base64, troceado
+// ================================================================
+const DOC_MAX = 20 * 1024 * 1024;
+const DOC_CHUNK = 5000000;
+let pendingDoc = null;
+const docList = {};          // datos cargados, por id de documento
+const docCache = new Map();  // contenido ya descargado en esta sesión
+
+function esc(t) { return String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
+function fmtSize(b) {
+  return b < 1048576 ? Math.max(1, Math.round(b/1024)) + ' KB'
+    : (b/1048576).toLocaleString('es-ES',{maximumFractionDigits:1}) + ' MB';
+}
+
+function renderDocsBlock(v) {
+  const pick = (label, attrs) => `<label class="btn small">${label}<input type="file" ${attrs} hidden onchange="pickDoc(this,'${v.id}')"></label>`;
+  return `<div class="section-block"><div class="sb-header"><h3><span class="sb-icon">◉</span> Documentos</h3>
+    ${canEdit(v) ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${pick('📷 Hacer foto','accept="image/*" capture="environment"')}
+      ${pick('+ Elegir archivo','accept="image/*,application/pdf"')}</div>` : ''}
+  </div><div class="sb-body" id="docs-body">Cargando documentos…</div></div>`;
+}
+
+async function loadDocs(vehicleId) {
+  const box = document.getElementById('docs-body');
+  try {
+    const raw = await dbFetch(`/docsMeta/${vehicleId}.json`);
+    if (vehicleId !== currentVehicleId || !box.isConnected) return;
+    const docs = Object.values(raw || {}).sort((a,b) => b.ts.localeCompare(a.ts));
+    const edit = canEdit(DB.vehicles.find(x => x.id === vehicleId));
+    if (!docs.length) { box.innerHTML = '<div class="empty" style="padding:20px 0"><p>Sin documentos</p></div>'; return; }
+    box.innerHTML = docs.map(d => {
+      docList[d.id] = d;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div style="flex:1;min-width:180px"><strong>${esc(d.descripcion)}</strong>
+          <div style="font-size:12px;color:var(--text2)">Subido por ${esc(d.username)} el ${new Date(d.ts).toLocaleDateString('es-ES')}, ${fmtSize(d.size)}</div></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn small" onclick="viewDoc('${d.id}')">Ver</button>
+          <button class="btn small" onclick="downloadDoc('${d.id}')">Descargar</button>
+          ${edit ? `<button class="btn small danger" aria-label="Borrar" onclick="deleteDoc('${vehicleId}','${d.id}')">✕</button>` : ''}
+        </div></div>`;
+    }).join('');
+  } catch(e) { box.textContent = 'No se han podido cargar los documentos. Vuelve a abrir la ficha.'; }
+}
+
+async function shrinkImage(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.src = url;
+  try {
+    await img.decode();
+    const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height);
+    g.drawImage(img,0,0,c.width,c.height);
+    return await new Promise(r => c.toBlob(r,'image/jpeg',0.8));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function pickDoc(input, vehicleId) {
+  let file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    if (file.type.startsWith('image/')) file = await shrinkImage(file);
+    else if (file.type !== 'application/pdf') { alert('Solo se admiten fotos y PDF'); return; }
+  } catch(e) { alert('No se ha podido leer la imagen. Prueba con un JPG o PNG.'); return; }
+  if (file.size > DOC_MAX) { alert(`El archivo ocupa ${fmtSize(file.size)} y el máximo son 20 MB`); return; }
+  pendingDoc = { vehicleId, blob: file };
+  modalType = 'doc';
+  document.getElementById('modal-title').textContent = 'Nuevo documento';
+  document.getElementById('modal-save-btn').style.display = '';
+  document.getElementById('modal-body').innerHTML = `<div class="form-group">
+    <label>Descripción (${fmtSize(file.size)})</label>
+    <input id="doc-desc" placeholder="Póliza 2027, manual de usuario…"></div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+async function uploadDoc() {
+  const descripcion = val('doc-desc').trim();
+  if (!descripcion) { alert('Escribe una descripción'); return; }
+  const { vehicleId, blob } = pendingDoc;
+  if (!canEdit(DB.vehicles.find(x => x.id === vehicleId))) return;
+  const id = uid(), btn = document.getElementById('modal-save-btn');
+  btn.disabled = true;
+  showLoading('Subiendo documento…');
+  try {
+    const b64 = await new Promise((ok, ko) => {
+      const r = new FileReader();
+      r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko;
+      r.readAsDataURL(blob);
+    });
+    for (let i = 0; i*DOC_CHUNK < b64.length; i++)
+      await dbFetch(`/docsData/${id}/c${i}.json`, 'PUT', b64.slice(i*DOC_CHUNK, (i+1)*DOC_CHUNK));
+    await dbFetch(`/docsMeta/${vehicleId}/${id}.json`, 'PUT',
+      { id, descripcion, username: currentUser.username, ts: tsNow(), size: blob.size, type: blob.type });
+    closeModal();
+    loadDocs(vehicleId);
+  } catch(e) {
+    dbFetch(`/docsData/${id}.json`, 'DELETE').catch(() => {});
+    alert('No se ha podido subir el documento. Revisa la conexión y pulsa Guardar otra vez.');
+  } finally { btn.disabled = false; hideLoading(); }
+}
+
+async function getDocBlob(id) {
+  if (docCache.has(id)) return docCache.get(id);
+  showLoading('Descargando documento…');
+  try {
+    const parts = await dbFetch(`/docsData/${id}.json`);
+    const b64 = Object.keys(parts).sort((a,b) => a.slice(1)-b.slice(1)).map(k => parts[k]).join('');
+    const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: docList[id].type });
+    docCache.set(id, blob);
+    return blob;
+  } catch(e) { alert('No se ha podido descargar el documento'); return null; }
+  finally { hideLoading(); }
+}
+
+async function viewDoc(id) {
+  const blob = await getDocBlob(id);
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  document.getElementById('modal-title').textContent = docList[id].descripcion;
+  document.getElementById('modal-save-btn').style.display = 'none';
+  document.getElementById('modal-body').innerHTML = blob.type.startsWith('image/')
+    ? `<img src="${url}" alt="" style="max-width:100%;display:block;margin:auto">`
+    : `<a class="btn primary" href="${url}" target="_blank" style="text-decoration:none">Abrir PDF</a>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+async function downloadDoc(id) {
+  const blob = await getDocBlob(id);
+  if (!blob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = docList[id].descripcion.replace(/[\\/:*?"<>|]/g,'-') + (blob.type === 'application/pdf' ? '.pdf' : '.jpg');
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+async function deleteDoc(vehicleId, id) {
+  if (!canEdit(DB.vehicles.find(x => x.id === vehicleId)) || !confirm('¿Borrar este documento?')) return;
+  try {
+    await dbFetch(`/docsMeta/${vehicleId}/${id}.json`, 'DELETE');
+    await dbFetch(`/docsData/${id}.json`, 'DELETE');
+    docCache.delete(id);
+  } catch(e) { alert('No se ha podido borrar el documento'); }
+  loadDocs(vehicleId);
+}
+
+async function deleteVehicleDocs(vehicleId) {
+  try {
+    const raw = await dbFetch(`/docsMeta/${vehicleId}.json`);
+    for (const id of Object.keys(raw || {})) await dbFetch(`/docsData/${id}.json`, 'DELETE');
+    await dbFetch(`/docsMeta/${vehicleId}.json`, 'DELETE');
+  } catch(e) { console.error('No se borraron los documentos', e); }
 }
 
 // ================================================================
