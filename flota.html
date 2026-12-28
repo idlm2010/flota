@@ -324,6 +324,10 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
   .cards tr.abierto + tr.sub { display:block; border:0; }
   .cards td.mas { display:block; padding-top:6px; }
 }
+.chip { background:var(--bg3); border:1px solid var(--border2); color:var(--text); border-radius:20px; padding:8px 14px; min-height:40px; cursor:pointer; font:13px 'DM Sans',sans-serif; }
+.chip[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+#search-filter { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+#search-filter:empty { display:none; }
 </style>
 </head>
 <body>
@@ -1321,15 +1325,35 @@ async function revokeShare(vehicleId, userId) {
 // ================================================================
 // BUSCAR
 // ================================================================
+const buscarSel = new Set();  // vehículos marcados; vacío = todos
+
+function pintarFiltro() {
+  const veh = myVehicles(), box = document.getElementById('search-filter');
+  [...buscarSel].forEach(id => { if (!veh.some(v=>v.id===id)) buscarSel.delete(id); });
+  if (veh.length < 2) { box.innerHTML = ''; return; }
+  const chip = (id, texto, activo) => `<button type="button" class="chip" data-id="${id}" aria-pressed="${activo}" onclick="marcarBusqueda(this.dataset.id)">${activo?'✓ ':''}${texto}</button>`;
+  box.innerHTML = chip('', 'Todos', !buscarSel.size)
+    + veh.map(v => chip(v.id, esc([v.marca, v.modelo, v.matricula].filter(Boolean).join(' '))+(v.vendido?' (vendido)':''), buscarSel.has(v.id))).join('');
+}
+
+function marcarBusqueda(id) {
+  if (!id) buscarSel.clear();
+  else if (!buscarSel.delete(id)) buscarSel.add(id);
+  pintarFiltro(); doSearch();
+  document.querySelector(`#search-filter [data-id="${id}"]`)?.focus();
+}
+
 function renderBuscar() {
   const pg = document.getElementById('page-buscar');
   pg.innerHTML = `<div class="page-header"><div><h2>Buscar en taller</h2>
     <div class="subtitle">Localiza conceptos en el detalle de facturas</div></div></div>
   <div class="content-body">
+    <div id="search-filter" role="group" aria-label="Vehículos en los que buscar"></div>
     <input type="text" id="search-input" placeholder="Ej: batería, aceite, frenos, correa…"
       oninput="doSearch()" style="width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'DM Sans';font-size:14px;margin-bottom:20px">
     <div id="search-results"><div class="empty"><div class="em-icon">◎</div><p>Escribe para buscar</p></div></div>
   </div>`;
+  pintarFiltro();
 }
 
 function doSearch() {
@@ -1337,14 +1361,14 @@ function doSearch() {
   const res = document.getElementById('search-results');
   if (!q) { res.innerHTML = `<div class="empty"><p>Escribe para buscar</p></div>`; return; }
   const found = [];
-  myVehicles().forEach(v => {
+  myVehicles().filter(v => !buscarSel.size || buscarSel.has(v.id)).forEach(v => {
     (v.talleres||[]).forEach(t => {
       (t.items||[]).forEach(it => {
         if ((it.concepto||'').toLowerCase().includes(q)) found.push({v,t,it});
       });
     });
   });
-  if (!found.length) { res.innerHTML = `<div class="empty"><p>Sin resultados para "<strong>${q}</strong>"</p></div>`; return; }
+  if (!found.length) { res.innerHTML = `<div class="empty"><p>Sin resultados para "<strong>${esc(q)}</strong>"${buscarSel.size?' en los vehículos marcados':''}</p></div>`; return; }
   res.innerHTML = found.map(({v,t,it}) => `
     <div class="result-card">
       <div class="rc-header">
