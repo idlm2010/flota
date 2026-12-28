@@ -355,8 +355,8 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
     <div class="login-section active" id="tab-login">
       <div class="login-msg" id="login-msg"></div>
       <div class="form-row"><div class="form-group">
-        <label>Usuario</label>
-        <input id="l-user" placeholder="tu_usuario" autocomplete="username">
+        <label>Email</label>
+        <input id="l-user" type="email" placeholder="tu@email.com" autocomplete="username">
       </div></div>
       <div class="form-row"><div class="form-group">
         <label>Contraseña</label>
@@ -394,12 +394,12 @@ details[open] > summary.sb-header::before { transform:rotate(90deg); }
     <!-- RECOVER -->
     <div class="login-section" id="tab-recover">
       <div class="login-msg" id="rec-msg"></div>
-      <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Introduce tu usuario o email y te mostraremos la información para que el administrador te ayude a recuperar el acceso.</p>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Te enviaremos un enlace para poner una contraseña nueva. Úsalo también la primera vez que entres.</p>
       <div class="form-row"><div class="form-group">
-        <label>Usuario o email</label>
-        <input id="rec-input" placeholder="usuario o email">
+        <label>Email</label>
+        <input id="rec-input" type="email" placeholder="tu@email.com">
       </div></div>
-      <button class="btn primary" style="width:100%;justify-content:center;margin-top:4px" onclick="doRecover()">Buscar cuenta</button>
+      <button class="btn primary" style="width:100%;justify-content:center;margin-top:4px" onclick="doRecover()">Enviar enlace</button>
     </div>
 
     <div class="login-footer" style="margin-top:18px"></div>
@@ -489,7 +489,6 @@ const FIREBASE_CONFIG = {
   appId: "1:261961571127:web:44e1f9aee0f20efa51d8b2"
 };
 const FIREBASE_URL = 'https://flotacontrol-20fd9-default-rtdb.europe-west1.firebasedatabase.app';
-const ADMIN_USER   = 'idlm2010';
 
 let dbReady = false;
 let firebaseToken = null;
@@ -520,10 +519,6 @@ function fmtKm(v) { if (!v && v!==0) return '—'; return Number(v).toLocaleStri
 function today() { return new Date().toISOString().slice(0,10); }
 function tsNow() { return new Date().toISOString(); }
 
-async function sha256(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-}
 
 function showLoading(msg) {
   document.getElementById('loading-msg').textContent = msg || 'Cargando…';
@@ -569,97 +564,102 @@ function setDriveStatus(ok, msg) {
 let firebaseApp = null;
 let firebaseAuth = null;
 
-async function initFirebaseSDK() {
+function initFirebaseSDK() {
   if (!firebaseApp) {
     firebaseApp  = firebase.initializeApp(FIREBASE_CONFIG);
     firebaseAuth = firebase.auth();
   }
-
-  return new Promise((resolve, reject) => {
-    const unsub = firebaseAuth.onAuthStateChanged(async user => {
-      unsub();
-      if (user) {
-        firebaseToken = await user.getIdToken();
-        setInterval(async () => {
-          try { firebaseToken = await firebaseAuth.currentUser.getIdToken(true); } catch(e) {} 
-        }, 55 * 60 * 1000);
-        resolve();
-      } else {
-        try {
-          const cred = await firebaseAuth.signInAnonymously();
-          firebaseToken = await cred.user.getIdToken();
-          resolve();
-        } catch(e) { reject(e); }
-      }
-    });
-  });
 }
 
+// Todas las rutas cuelgan de /v2
 async function dbFetch(path, method='GET', body=null) {
-  if (!firebaseToken) throw new Error('No auth token');
-  const silent = method === 'PUT' ? '&print=silent' : '';
-  const url = FIREBASE_URL + path + '?auth=' + firebaseToken + silent;
+  const user = firebaseAuth.currentUser;
+  if (!user) throw new Error('Sin sesión');
+  const silent = method === 'PUT' || method === 'PATCH' ? '&print=silent' : '';
+  const url = async refrescar => FIREBASE_URL + '/v2' + path + '?auth=' + await user.getIdToken(refrescar) + silent;
   const opts = { method, headers: { 'Content-Type': 'application/json' } };
-  if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(url, opts);
-  if (res.status === 401) {
-    // Try refreshing token once
-    try {
-      if (firebaseAuth && firebaseAuth.currentUser) {
-        firebaseToken = await firebaseAuth.currentUser.getIdToken(true);
-      }
-    } catch(e) {}
-    const res2 = await fetch(FIREBASE_URL + path + '?auth=' + firebaseToken + silent, opts);
-    if (!res2.ok) throw new Error('HTTP ' + res2.status);
-    const txt2 = await res2.text();
-    return txt2 ? JSON.parse(txt2) : null;
-  }
+  if (body !== null) opts.body = JSON.stringify(body);
+  let res = await fetch(await url(false), opts);
+  if (res.status === 401) res = await fetch(await url(true), opts);
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const txt = await res.text();
   return txt ? JSON.parse(txt) : null;
 }
 
-async function loadDB() {
-  showLoading('Conectando…');
+let yo = null;           // { uid (Firebase), id (usuario de la app) }
+let registrando = false;
+const lista = x => x ? Object.values(x).filter(Boolean) : [];
+
+function loadDB() {
   try {
-    setDriveStatus(false, 'Autenticando…');
-    await initFirebaseSDK();
-    showLoading('Cargando datos…');
-    const raw = await dbFetch('/db.json');
+    initFirebaseSDK();
+    firebaseAuth.onAuthStateChanged(async user => {
+      if (registrando) return;
+      if (user && user.isAnonymous) { await firebaseAuth.signOut(); return; }
+      if (!user) { setDriveStatus(true, 'Conectado ✓'); return; }
+      if (!currentUser) await entrar();
+    });
+  } catch(e) { setDriveStatus(false, 'Error de conexión: ' + e.message); }
+}
 
-    function toArray(val) {
-      if (!val) return [];
-      if (Array.isArray(val)) return val.filter(Boolean);
-      return Object.values(val);
+async function entrar() {
+  showLoading('Cargando datos…');
+  const msg = document.getElementById('login-msg');
+  try {
+    const uidF = firebaseAuth.currentUser.uid;
+    const me = await dbFetch(`/users/${uidF}.json`);
+    if (!me) {
+      await firebaseAuth.signOut();
+      showMsg(msg, 'error', 'Esta cuenta no está dada de alta. Si tienes un código, usa "Registrarse".');
+      return;
     }
-
-    DB = {
-      users:       toArray(raw && raw.users),
-      invitations: toArray(raw && raw.invitations),
-      logs:        Array.isArray(raw && raw.logs) ? raw.logs : [],
-      vehicles:    toArray(raw && raw.vehicles)
-    };
-
+    yo = { uid: uidF, id: me.id };
+    const users = {};
+    lista(await dbFetch('/directory.json')).forEach(u => users[u.id] = u);
+    const admin = me.role === 'admin';
+    let invitations = [], logs = [];
+    if (admin) {
+      Object.entries(await dbFetch('/users.json') || {}).forEach(([k,u]) => users[u.id] = { ...u, uid: k });
+      invitations = lista(await dbFetch('/invitations.json'));
+      logs = Object.entries(await dbFetch('/logs.json') || {}).sort().map(([k,l]) => ({ ...l, _k: k })).slice(-500);
+    }
+    users[me.id] = { ...me, uid: uidF };
+    const ids = Object.keys(await dbFetch(`/access/${me.id}.json`) || {});
+    const vehicles = (await Promise.all(ids.map(async id => {
+      let acl;
+      try { acl = await dbFetch(`/acl/${id}.json`); }
+      catch(e) { if (e.message === 'HTTP 401' || e.message === 'HTTP 403') return null; throw e; }  // acceso ya retirado
+      const v = acl && await dbFetch(`/vehicles/${id}.json`);
+      return v ? { ...v, shares: Object.entries(acl.users||{}).map(([userId,x]) => ({ userId, ...x })) } : null;
+    }))).filter(Boolean);
+    DB = { users: Object.values(users), invitations, logs, vehicles };
     lastSaved = JSON.stringify(DB);
-
-    // First run: only create admin if truly empty
-    if (DB.users.length === 0 && DB.vehicles.length === 0) {
-      const adminId = 'admin001';
-      const passHash = await sha256('1234');
-      DB.users.push({
-        id: adminId, username: 'idlm2010', nombre: 'Administrador',
-        email: 'idlm2010@gmail.com', passHash,
-        fechaAlta: today(), role: 'admin'
-      });
-      await saveDB();
-    }
-    setDriveStatus(true, 'Base de datos conectada ✓');
-    hideLoading();
-    tryAutoLogin();
+    loginSuccess(users[me.id]);
   } catch(e) {
-    setDriveStatus(false, 'Error de conexión: ' + e.message);
-    hideLoading();
-  }
+    console.error(e);
+    showMsg(msg, 'error', 'No se han podido cargar los datos. Recarga la página.');
+  } finally { hideLoading(); }
+}
+
+// Convierte los datos en rutas de la base, para guardar solo lo que cambia
+function aRutas(db) {
+  const out = {};
+  if (!yo) return out;
+  db.users.forEach(u => {
+    if (u.id !== yo.id) return;
+    const { uid: _, ...datos } = u;
+    out['users/'+yo.uid] = datos;
+    out['directory/'+u.id] = { id: u.id, username: u.username, nombre: u.nombre };
+  });
+  db.vehicles.forEach(v => {
+    const { shares = [], ...datos } = v;
+    out['vehicles/'+v.id] = datos;
+    out['acl/'+v.id] = { owner: v.userId, users: Object.fromEntries(shares.map(x => [x.userId, { username: x.username, modo: x.modo }])) };
+    if (v.userId === yo.id) [yo.id, ...shares.map(x => x.userId)].forEach(u => out['access/'+u+'/'+v.id] = true);
+  });
+  db.invitations.forEach(i => out['invitations/'+i.code] = i);
+  db.logs.forEach(l => { const { _k, ...datos } = l; out['logs/'+_k] = datos; });
+  return out;
 }
 
 let lastSaved = null;  // última copia confirmada por el servidor
@@ -668,13 +668,12 @@ let lastSaved = null;  // última copia confirmada por el servidor
 async function saveDB(silencioso) {
   const copia = JSON.stringify(DB);
   try {
-    const payload = {
-      users:       Object.fromEntries((DB.users||[]).map(u => [u.id, u])),
-      invitations: Object.fromEntries((DB.invitations||[]).map(i => [i.code, i])),
-      logs:        DB.logs || [],
-      vehicles:    Object.fromEntries((DB.vehicles||[]).map(v => [v.id, v]))
-    };
-    await dbFetch('/db.json', 'PUT', payload);
+    const antes = aRutas(JSON.parse(lastSaved)), ahora = aRutas(DB), cambios = {};
+    new Set([...Object.keys(antes), ...Object.keys(ahora)]).forEach(k => {
+      if (JSON.stringify(antes[k]) !== JSON.stringify(ahora[k])) cambios[k] = ahora[k] ?? null;
+    });
+    Object.keys(cambios).filter(k => k.startsWith('logs/') && cambios[k] === null).forEach(k => delete cambios[k]);
+    if (Object.keys(cambios).length) await dbFetch('.json', 'PATCH', cambios);
     lastSaved = copia;
     const aviso = document.querySelector('#toast[role=alert]');
     if (aviso) aviso.style.opacity = '0';
@@ -696,52 +695,31 @@ async function saveDB(silencioso) {
 // ================================================================
 // AUTH / SESSION
 // ================================================================
-function tryAutoLogin() {
-  const saved = localStorage.getItem('fc_session');
-  if (!saved) return;
-  try {
-    const s = JSON.parse(saved);
-    const user = DB.users.find(u => u.id === s.id && u.username === s.username);
-    if (user) { loginSuccess(user, false); }
-  } catch(e) {}
+function errorAuth(e) {
+  return ({ 'auth/invalid-credential':'Email o contraseña incorrectos', 'auth/wrong-password':'Contraseña incorrecta',
+    'auth/user-not-found':'Email o contraseña incorrectos', 'auth/invalid-email':'El email no es válido',
+    'auth/email-already-in-use':'Ese email ya tiene cuenta', 'auth/weak-password':'La contraseña debe tener al menos 6 caracteres',
+    'auth/too-many-requests':'Demasiados intentos. Espera unos minutos.', 'auth/network-request-failed':'Sin conexión' })[e.code]
+    || 'No se ha podido completar. Inténtalo de nuevo.';
 }
 
 async function doLogin() {
-  const username = document.getElementById('l-user').value.trim().toLowerCase();
+  const email = document.getElementById('l-user').value.trim();
   const pass = document.getElementById('l-pass').value;
-  const remember = document.getElementById('l-remember').checked;
   const msg = document.getElementById('login-msg');
   msg.className = 'login-msg';
-
-  if (!dbReady) { showMsg(msg, 'error', 'Base de datos no conectada todavía, espera un momento'); return; }
-  if (!username || !pass) { showMsg(msg, 'error', 'Rellena usuario y contraseña'); return; }
-
-  const user = DB.users.find(u => u.username === username);
-  if (!user) { showMsg(msg, 'error', 'Usuario no encontrado'); return; }
-
-  // Special case: migrated user with empty passHash sets their pass on first login
-  if (user.needsPassReset && pass === '1234' && username === 'idlm2010') {
-    const hash = await sha256('1234');
-    user.passHash = hash;
-    user.needsPassReset = false;
-    if (!await saveDB()) return;
-    loginSuccess(user, remember);
-    return;
-  }
-
-  const hash = await sha256(pass);
-  if (hash !== user.passHash) { showMsg(msg, 'error', 'Contraseña incorrecta'); return; }
-
-  loginSuccess(user, remember);
+  if (!email || !pass) { showMsg(msg, 'error', 'Rellena email y contraseña'); return; }
+  try {
+    const P = firebase.auth.Auth.Persistence;
+    await firebaseAuth.setPersistence(document.getElementById('l-remember').checked ? P.LOCAL : P.SESSION);
+    await firebaseAuth.signInWithEmailAndPassword(email, pass);
+  } catch(e) { showMsg(msg, 'error', errorAuth(e)); }
 }
 
-function loginSuccess(user, remember) {
+function loginSuccess(user) {
   currentUser = user;
   addLog(user.id, user.username, 'login');
   saveDB(true);
-  if (remember) {
-    localStorage.setItem('fc_session', JSON.stringify({id: user.id, username: user.username}));
-  }
   showApp();
 }
 
@@ -754,58 +732,52 @@ async function doRegister() {
   const pass2 = document.getElementById('r-pass2').value;
   const msg = document.getElementById('reg-msg');
 
-  if (!dbReady) { showMsg(msg, 'error', 'Base de datos no conectada'); return; }
-  if (!code) { showMsg(msg, 'error', 'Introduce el código de invitación'); return; }
-  if (!nombre || !username) { showMsg(msg, 'error', 'Nombre y usuario son obligatorios'); return; }
-  if (pass.length < 4) { showMsg(msg, 'error', 'La contraseña debe tener al menos 4 caracteres'); return; }
+  if (!/^[A-Z0-9]+$/.test(code)) { showMsg(msg, 'error', 'Introduce el código de invitación'); return; }
+  if (!nombre || !username || !email) { showMsg(msg, 'error', 'Nombre, usuario y email son obligatorios'); return; }
+  if (pass.length < 6) { showMsg(msg, 'error', 'La contraseña debe tener al menos 6 caracteres'); return; }
   if (pass !== pass2) { showMsg(msg, 'error', 'Las contraseñas no coinciden'); return; }
 
-  const inv = DB.invitations.find(i => i.code === code && !i.usedBy);
-  if (!inv) { showMsg(msg, 'error', 'Código de invitación no válido o ya usado'); return; }
-  if (inv.expiresAt && new Date(inv.expiresAt) < new Date()) { showMsg(msg, 'error', 'El código ha caducado'); return; }
-
-  if (DB.users.find(u => u.username === username)) { showMsg(msg, 'error', 'Ese nombre de usuario ya está en uso'); return; }
-
-  const hash = await sha256(pass);
-  const newUser = {
-    id: uid(), username, nombre, email,
-    passHash: hash, fechaAlta: today(), role: 'user'
-  };
-  DB.users.push(newUser);
-  inv.usedBy = username;
-  inv.usedAt = tsNow();
-  addLog(newUser.id, username, 'register');
-  if (!await saveDB()) { showMsg(msg, 'error', 'No se ha podido crear la cuenta. Inténtalo de nuevo.'); return; }
-  showMsg(msg, 'ok', '¡Cuenta creada! Iniciando sesión…');
-  setTimeout(() => loginSuccess(newUser, true), 1000);
+  registrando = true;
+  let cred = null;
+  try {
+    cred = await firebaseAuth.createUserWithEmailAndPassword(email, pass);
+    const inv = await dbFetch(`/invitations/${code}.json`);
+    if (!inv || inv.usedBy || inv.expiresMs <= Date.now()) throw new Error('codigo');
+    const id = cred.user.uid;
+    await dbFetch('.json', 'PATCH', {
+      ['users/'+id]: { id, username, nombre, email, fechaAlta: today(), role: 'user', invite: code },
+      ['directory/'+id]: { id, username, nombre },
+      [`invitations/${code}/usedBy`]: id,
+      [`invitations/${code}/usedAt`]: tsNow()
+    });
+    registrando = false;
+    await entrar();
+  } catch(e) {
+    if (cred) await cred.user.delete().catch(() => {});
+    showMsg(msg, 'error', e.message === 'codigo' ? 'Código de invitación no válido, usado o caducado' : errorAuth(e));
+  } finally { registrando = false; }
 }
 
-function doRecover() {
-  const input = document.getElementById('rec-input').value.trim().toLowerCase();
+async function doRecover() {
+  const email = document.getElementById('rec-input').value.trim();
   const msg = document.getElementById('rec-msg');
-  if (!dbReady) { showMsg(msg, 'error', 'Base de datos no conectada'); return; }
-  if (!input) { showMsg(msg, 'error', 'Introduce tu usuario o email'); return; }
-  const user = DB.users.find(u => u.username === input || u.email === input);
-  if (!user) { showMsg(msg, 'error', 'No se encontró ninguna cuenta con ese dato'); return; }
-  showMsg(msg, 'ok', `Cuenta encontrada: ${user.nombre} (${user.username}). Contacta con el administrador (idlm2010@gmail.com) para restablecer tu contraseña.`);
+  if (!email) { showMsg(msg, 'error', 'Introduce tu email'); return; }
+  try {
+    await firebaseAuth.sendPasswordResetEmail(email);
+    showMsg(msg, 'ok', 'Si ese email tiene cuenta, recibirás un enlace. Mira también en spam.');
+  } catch(e) { showMsg(msg, 'error', errorAuth(e)); }
 }
 
-function doLogout() {
+async function doLogout() {
   addLog(currentUser.id, currentUser.username, 'logout');
-  saveDB(true);
-  currentUser = null;
-  currentVehicleId = null;
-  localStorage.removeItem('fc_session');
+  await saveDB(true);
+  await firebaseAuth.signOut();
   history.replaceState(null, '', location.pathname+location.search);
-  document.getElementById('topbar').style.display = 'none';
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('login-screen').classList.add('visible');
-  document.getElementById('l-pass').value = '';
-  document.getElementById('login-msg').className = 'login-msg';
+  location.reload();   // no deja datos en memoria
 }
 
 function addLog(userId, username, action) {
-  DB.logs.push({ userId, username, ts: tsNow(), action });
+  DB.logs.push({ userId, username, ts: tsNow(), action, _k: Date.now()+'-'+uid() });
   if (DB.logs.length > 500) DB.logs = DB.logs.slice(-500);
 }
 
@@ -829,7 +801,7 @@ function showApp() {
   document.getElementById('uc-name').textContent = currentUser.nombre || currentUser.username;
 
   // Admin menu
-  const isAdmin = currentUser.role === 'admin' || currentUser.username === ADMIN_USER;
+  const isAdmin = currentUser.role === 'admin';
   document.getElementById('ud-admin').style.display = isAdmin ? 'flex' : 'none';
 
   renderAll();
@@ -1803,7 +1775,7 @@ function buildPerfilForm(u) {
   </div></div>
   <div class="form-row cols-2">
     <div class="form-group"><label>Nombre completo</label><input id="p-nombre" value="${u.nombre||''}"></div>
-    <div class="form-group"><label>Email</label><input id="p-email" type="email" value="${u.email||''}"></div>
+    <div class="form-group"><label>Email</label><input id="p-email" type="email" value="${u.email||''}" disabled style="opacity:0.5"></div>
   </div>
   <hr class="form-sep">
   <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px">Cambiar contraseña (dejar vacío para no cambiar)</div>
@@ -1817,7 +1789,6 @@ function buildPerfilForm(u) {
 
 async function savePerfil() {
   const nombre = val('p-nombre').trim();
-  const email = val('p-email').trim();
   const passOld = val('p-pass-old');
   const passNew = val('p-pass-new');
   const passNew2 = val('p-pass-new2');
@@ -1826,15 +1797,16 @@ async function savePerfil() {
   if (!nombre) { showMsg(msg,'error','El nombre no puede estar vacío'); return; }
 
   if (passNew) {
-    if (passNew.length < 4) { showMsg(msg,'error','La contraseña debe tener al menos 4 caracteres'); return; }
+    if (passNew.length < 6) { showMsg(msg,'error','La contraseña debe tener al menos 6 caracteres'); return; }
     if (passNew !== passNew2) { showMsg(msg,'error','Las contraseñas no coinciden'); return; }
-    const oldHash = await sha256(passOld);
-    if (oldHash !== currentUser.passHash) { showMsg(msg,'error','La contraseña actual no es correcta'); return; }
-    currentUser.passHash = await sha256(passNew);
+    try {
+      const u = firebaseAuth.currentUser;
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, passOld));
+      await u.updatePassword(passNew);
+    } catch(e) { showMsg(msg,'error', errorAuth(e)); return; }
   }
 
   currentUser.nombre = nombre;
-  currentUser.email = email;
   const idx = DB.users.findIndex(u=>u.id===currentUser.id);
   if (idx>=0) DB.users[idx] = currentUser;
 
@@ -1860,7 +1832,7 @@ function buildAdminPanel() {
       <td>${u.nombre||'—'}</td><td style="font-size:12px;color:var(--text2)">${u.email||'—'}</td>
       <td class="date">${fmtDate(u.fechaAlta)}</td>
       <td><span class="badge ${u.role==='admin'?'warn':'info'}">${u.role||'user'}</span></td>
-      <td>${u.id!==currentUser.id?`<button class="btn small danger" onclick="adminResetPass('${u.id}')">Reset pass</button>`:'<span style="color:var(--text3);font-size:12px">tú</span>'}</td>
+      <td>${u.id!==currentUser.id?`<button class="btn small danger" onclick="adminResetPass('${u.id}')">Enviar cambio de clave</button>`:'<span style="color:var(--text3);font-size:12px">tú</span>'}</td>
     </tr>`;
   });
   html += `</tbody></table></div>
@@ -1901,7 +1873,7 @@ async function generateInvite() {
   const exp = new Date(); exp.setDate(exp.getDate()+7);
   DB.invitations.push({
     code, createdBy: currentUser.username,
-    createdAt: tsNow(), usedBy: null, usedAt: null,
+    createdAt: tsNow(), usedBy: null, usedAt: null, expiresMs: exp.getTime(),
     expiresAt: exp.toISOString().slice(0,10)
   });
   if (!await saveDB()) return;
@@ -1954,13 +1926,10 @@ async function revokeInvite(code) {
 }
 
 async function adminResetPass(userId) {
-  const newPass = prompt('Nueva contraseña para este usuario:');
-  if (!newPass || newPass.length < 4) { alert('Contraseña demasiado corta'); return; }
   const u = DB.users.find(x=>x.id===userId);
-  if (!u) return;
-  u.passHash = await sha256(newPass);
-  if (!await saveDB()) return;
-  alert(`Contraseña de "${u.username}" actualizada.`);
+  if (!u || !confirm(`¿Enviar a ${u.email} un correo para cambiar su contraseña?`)) return;
+  try { await firebaseAuth.sendPasswordResetEmail(u.email); showToast('Correo enviado'); }
+  catch(e) { showToast(errorAuth(e), true); }
 }
 
 function addSubItem() {
@@ -2021,7 +1990,7 @@ async function loadDocs(vehicleId) {
     if (res) res.textContent = docs.length ? 'Último: '+docs[0].descripcion : 'Sin documentos';
     if (!docs.length) { box.innerHTML = '<div class="empty" style="padding:20px 0"><p>Sin documentos</p></div>'; return; }
     box.innerHTML = docs.map(d => {
-      docList[d.id] = d;
+      docList[d.id] = { ...d, vid: vehicleId };
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)">
         <div style="flex:1;min-width:180px"><strong>${esc(d.descripcion)}</strong>
           <div style="font-size:12px;color:var(--text2)">Subido por ${esc(d.username)} el ${new Date(d.ts).toLocaleDateString('es-ES')}, ${fmtSize(d.size)}</div></div>
@@ -2083,13 +2052,13 @@ async function uploadDoc() {
       r.readAsDataURL(blob);
     });
     for (let i = 0; i*DOC_CHUNK < b64.length; i++)
-      await dbFetch(`/docsData/${id}/c${i}.json`, 'PUT', b64.slice(i*DOC_CHUNK, (i+1)*DOC_CHUNK));
+      await dbFetch(`/docsData/${vehicleId}/${id}/c${i}.json`, 'PUT', b64.slice(i*DOC_CHUNK, (i+1)*DOC_CHUNK));
     await dbFetch(`/docsMeta/${vehicleId}/${id}.json`, 'PUT',
       { id, descripcion, username: currentUser.username, ts: tsNow(), size: blob.size, type: blob.type });
     closeModal();
     loadDocs(vehicleId);
   } catch(e) {
-    dbFetch(`/docsData/${id}.json`, 'DELETE').catch(() => {});
+    dbFetch(`/docsData/${vehicleId}/${id}.json`, 'DELETE').catch(() => {});
     alert('No se ha podido subir el documento. Revisa la conexión y pulsa Guardar otra vez.');
   } finally { btn.disabled = false; hideLoading(); }
 }
@@ -2098,7 +2067,7 @@ async function getDocBlob(id) {
   if (docCache.has(id)) return docCache.get(id);
   showLoading('Descargando documento…');
   try {
-    const parts = await dbFetch(`/docsData/${id}.json`);
+    const parts = await dbFetch(`/docsData/${docList[id].vid}/${id}.json`);
     const b64 = Object.keys(parts).sort((a,b) => a.slice(1)-b.slice(1)).map(k => parts[k]).join('');
     const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: docList[id].type });
     docCache.set(id, blob);
@@ -2133,7 +2102,7 @@ async function deleteDoc(vehicleId, id) {
   if (!canEdit(DB.vehicles.find(x => x.id === vehicleId)) || !confirm('¿Borrar este documento?')) return;
   try {
     await dbFetch(`/docsMeta/${vehicleId}/${id}.json`, 'DELETE');
-    await dbFetch(`/docsData/${id}.json`, 'DELETE');
+    await dbFetch(`/docsData/${vehicleId}/${id}.json`, 'DELETE');
     docCache.delete(id);
   } catch(e) { alert('No se ha podido borrar el documento'); }
   loadDocs(vehicleId);
@@ -2141,9 +2110,8 @@ async function deleteDoc(vehicleId, id) {
 
 async function deleteVehicleDocs(vehicleId) {
   try {
-    const raw = await dbFetch(`/docsMeta/${vehicleId}.json`);
-    for (const id of Object.keys(raw || {})) await dbFetch(`/docsData/${id}.json`, 'DELETE');
     await dbFetch(`/docsMeta/${vehicleId}.json`, 'DELETE');
+    await dbFetch(`/docsData/${vehicleId}.json`, 'DELETE');
   } catch(e) { console.error('No se borraron los documentos', e); }
 }
 
