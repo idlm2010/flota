@@ -1592,7 +1592,7 @@ function openModal(type, vehicleId, itemId) {
   } else if (type==='historial') {
     title.textContent = editId?'Editar anotación':'Nueva anotación';
     const et = editId ? (v?.historial||[]).find(x=>x.id===editId) : {};
-    body.innerHTML = buildHistorialForm(et||{});
+    body.innerHTML = buildHistorialForm(et||{}) + bloqueAdjuntar(v,'nota',editId);
   } else if (type==='viaje') {
     title.textContent = editId?'Editar viaje':'Nuevo viaje';
     const et = editId ? (v?.viajes||[]).find(x=>x.id===editId) : {};
@@ -1704,6 +1704,7 @@ async function saveModal() {
   } else if (modalType==='historial' && v) {
     if (!v.historial) v.historial=[];
     const obj={id:editId||uid(),fecha:val('h-fecha'),km:val('h-km'),nota:val('h-nota')};
+    anotacion = {tipo:'nota', id:obj.id};
     if (editId) { const idx=v.historial.findIndex(x=>x.id===editId); if(idx>=0) v.historial[idx]=obj; }
     else v.historial.push(obj);
   } else if (modalType==='viaje' && v) {
@@ -2177,9 +2178,10 @@ function renderDocsBlock(v) {
   </div><div class="sb-body" id="docs-body">Cargando documentos…</div></div>`;
 }
 
-// ── Archivos de una ITV o de un seguro ──
+// ── Archivos de una ITV, un seguro o una nota ──
 // Son documentos normales del vehículo con una referencia: ref {tipo, id}
-const ADJ = {itv:'ITV', seguro:'Seguro'};
+const ADJ = {itv:'ITV', seguro:'Seguro', nota:'Nota'};
+const LA_ANOT = {itv:'la ITV', seguro:'el seguro', nota:'la nota'};
 const docsVeh = {};      // documentos leídos, por vehículo; null si falló la lectura
 let turnoDocs = 0, adjPend = [];   // adjPend: [{blob,nombre} | {docId,nombre}] sin guardar
 
@@ -2195,8 +2197,8 @@ async function leerDocs(vid, forzar) {
   } catch(e) { if (!docsVeh[vid]) docsVeh[vid] = null; throw e; }
 }
 const vehPorId = id => (DB.vehicles||[]).find(x => sid(x.id)===id);
-const buscarAnotacion = (v, ref) => !v||!ref ? null : (ref.tipo==='itv' ? v.itvs||[] : ref.tipo==='seguro' ? getSeguros(v) : []).find(x => x.id===ref.id) || null;
-const nombreAnotacion = (tipo, x) => tipo==='itv' ? 'ITV '+(x.fecha?fmtDate(x.fecha):'') : ['Seguro', x.compania, x.vencimiento&&'vence '+fmtDate(x.vencimiento)].filter(Boolean).join(' ');
+const buscarAnotacion = (v, ref) => !v||!ref ? null : (ref.tipo==='itv' ? v.itvs||[] : ref.tipo==='seguro' ? getSeguros(v) : ref.tipo==='nota' ? v.historial||[] : []).find(x => x.id===ref.id) || null;
+const nombreAnotacion = (tipo, x) => tipo==='itv'||tipo==='nota' ? (ADJ[tipo]+' '+(x.fecha?fmtDate(x.fecha):'')).trim() : ['Seguro', x.compania, x.vencimiento&&'vence '+fmtDate(x.vencimiento)].filter(Boolean).join(' ');
 const adjuntosDe = (vid, tipo, id) => (docsVeh[vid]||[]).filter(d => d.ref && d.ref.tipo===tipo && sid(d.ref.id)===id);
 const docsLibres = v => (docsVeh[v.id]||[]).filter(d => !buscarAnotacion(v, d.ref));
 
@@ -2283,7 +2285,7 @@ async function adjuntar(vid, ref, L) {
   }
   hideLoading();
   await recargarDocs(vid);
-  if (fallos.length) alert(`${ADJ[ref.tipo]==='ITV'?'La ITV':'El seguro'} está guardado en la app, pero no se ${fallos.length>1?'han':'ha'} podido adjuntar: ${fallos.join(', ')}. Abre la anotación y pulsa "Adjuntar foto o PDF" para repetirlo.`);
+  if (fallos.length) alert(`Se ha guardado ${LA_ANOT[ref.tipo]}, pero no se ${fallos.length>1?'han':'ha'} podido adjuntar: ${fallos.join(', ')}. Abre la anotación y pulsa "Adjuntar foto o PDF" para repetirlo.`);
   else showToast(L.length>1 ? 'Archivos adjuntados' : 'Archivo adjuntado');
 }
 async function recargarDocs(vid) {
@@ -2304,7 +2306,7 @@ async function eliminarAnotacion(tipo, vid, id) {
   showLoading('Comprobando archivos…');
   try { await leerDocs(v.id, true); } catch(e) { alert('No se ha podido comprobar si tiene archivos. Revisa la conexión y vuelve a intentarlo.'); return; } finally { hideLoading(); }
   const L = adjuntosDe(vid, tipo, id);
-  if (!L.length) { if (confirm(tipo==='itv' ? '¿Eliminar esta ITV?' : '¿Eliminar este seguro?')) await borrarAnotacion(v, tipo, x.id, [], false); return; }
+  if (!L.length) { if (confirm({itv:'¿Eliminar esta ITV?', seguro:'¿Eliminar este seguro?', nota:'¿Eliminar esta nota?'}[tipo])) await borrarAnotacion(v, tipo, x.id, [], false); return; }
   modalType = 'borrar'; editId = null;
   document.getElementById('modal-title').textContent = 'Eliminar '+nombreAnotacion(tipo, x);
   document.getElementById('modal-save-btn').style.display = 'none';
@@ -2316,6 +2318,7 @@ async function eliminarAnotacion(tipo, vid, id) {
 }
 async function borrarAnotacion(v, tipo, id, docs, borrarDocs) {
   if (tipo==='itv') v.itvs = (v.itvs||[]).filter(x => x.id!==id);
+  else if (tipo==='nota') v.historial = (v.historial||[]).filter(x => x.id!==id);
   else setSeguros(v, getSeguros(v).filter(x => x.id!==id));
   const vid = v.id;
   if (!await saveDB()) return;   // no se eliminó nada
@@ -2342,7 +2345,7 @@ async function loadDocs(vehicleId) {
     box.innerHTML = docs.map(d => {
       const x = buscarAnotacion(v, d.ref);
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="flex:1;min-width:180px"><strong>${esc(d.descripcion)}</strong>${x?` <span class="badge info">${ADJ[d.ref.tipo]}${d.ref.tipo==='itv'&&x.fecha?' '+fmtDate(x.fecha):d.ref.tipo==='seguro'&&x.compania?' '+esc(x.compania):''}</span>`:''}
+        <div style="flex:1;min-width:180px"><strong>${esc(d.descripcion)}</strong>${x?` <span class="badge info">${ADJ[d.ref.tipo]}${d.ref.tipo!=='seguro'&&x.fecha?' '+fmtDate(x.fecha):d.ref.tipo==='seguro'&&x.compania?' '+esc(x.compania):''}</span>`:''}
           <div style="font-size:13px;color:var(--text2)">Subido por ${esc(d.username)} el ${new Date(d.ts).toLocaleDateString('es-ES')}, ${fmtSize(d.size)}</div></div>
         <div style="display:flex;gap:6px">
           <button class="btn small" onclick="viewDoc('${d.id}')">Ver</button>
