@@ -612,7 +612,9 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 function fmt(v) { return v !== undefined && v !== null && v !== '' ? v : '—'; }
 function fmtDate(d) { if (!d) return '—'; try { return new Date(d+'T12:00:00').toLocaleDateString('es-ES'); } catch(e){ return d; } }
 function fmtMoney(v) { if (!v && v!==0) return '—'; return Number(v).toLocaleString('es-ES',{style:'currency',currency:'EUR'}); }
-function fmtKm(v) { if (!v && v!==0) return '—'; return Number(v).toLocaleString('es-ES',{useGrouping:'always'})+' km'; }
+// Punto de miles también con 4 cifras (9.500): el formato español del navegador lo omite
+function miles(n) { return Number(n).toLocaleString('es-ES',{useGrouping:false}).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+function fmtKm(v) { if (!v && v!==0) return '—'; return miles(v)+' km'; }
 function today() { return new Date().toISOString().slice(0,10); }
 function tsNow() { return new Date().toISOString(); }
 
@@ -993,7 +995,7 @@ function estado(v) {
   }
   const kmDia = tw>0 ? wk/tw : 0;
   const fechaEst = falta => { if(!kmDia||falta<=0) return ''; const d=new Date(); d.setDate(d.getDate()+Math.round(falta/kmDia)); return mesAnio(d); };
-  const kmAnio = kmDia ? Math.round(kmDia*365.25).toLocaleString('es-ES')+' km/año'+((Date.now()-pts[pts.length-1].d)/86400000>180?'*':'') : '';
+  const kmAnio = kmDia ? miles(Math.round(kmDia*365.25))+' km/año'+((Date.now()-pts[pts.length-1].d)/86400000>180?'*':'') : '';
 
   const filas = [];  // nivel: 2 urgente, 1 pronto, 0 bien
   const fecha = (nombre, f, vencido='vencida') => {
