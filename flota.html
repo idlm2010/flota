@@ -430,6 +430,28 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 .adj { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:8px 0; border-top:1px solid var(--border); font-size:14px; } .adj > span:first-child { display:flex; align-items:center; gap:10px; flex:1 1 200px; min-width:0; } .adj > span:first-child > span { flex:1; min-width:0; overflow-wrap:anywhere; } .adj .acciones { margin:0; }
 .adj small { display:block; font-size:13px; color:var(--text3); } .adj input { width:100%; min-height:44px; padding:8px 10px; border:1px solid var(--border2); border-radius:8px; background:var(--bg3); color:var(--text); font:inherit; font-size:16px; }
 .ev .txt .clip { display:flex; margin-top:2px; align-items:center; gap:4px; font-size:13px; } label.btn { cursor:pointer; }
+
+/* ═══ MÓVIL: ficha por apartados (en PC no cambia nada) ═══ */
+#toast { pointer-events:none; }
+.form-group { min-width:0; } .form-group input:not([type=checkbox]), .form-group select, .form-group textarea { width:100%; min-width:0; }
+.modal .form-row { align-items:end; }
+@media (max-width:768px) {
+  #toast { bottom:100px !important; }
+  #mobile-nav { grid-template-columns:repeat(3,1fr); } .mob-nav-btn { font-size:13px; }
+  .atras { display:inline-flex; align-items:center; gap:4px; min-height:44px; margin:6px 0 0 8px; padding:0 10px 0 4px; background:none; border:0; color:var(--accent); font:600 16px 'Inter',sans-serif; cursor:pointer; } .atras .svg { transform:rotate(180deg); }
+  .atras + .page-header { padding-top:4px; }
+  .aptos { border-top:1px solid var(--border); } .aptos .mov { min-height:66px; padding:10px 0; gap:14px; }
+  .aptos b { display:block; font-weight:600; font-size:16px; } .aptos .n1, .aptos .n2 { margin:2px 0 0; font-size:14px; } .aptos small { font-size:14px; }
+  .estado-apto { border-radius:12px; padding:12px 14px; background:var(--bg3); font-size:15px; margin-bottom:14px; } .estado-apto b { display:block; font-size:19px; }
+  .estado-apto.f1 { background:#fdefd2; color:var(--orange); } .estado-apto.f2 { background:#fde8e4; color:var(--red); }
+  .anadir { width:100%; min-height:48px; justify-content:center; font-size:16px; margin-bottom:12px; }
+  .apto { display:grid; gap:24px; } .apto .section-block { border:0; border-radius:0; margin:0; overflow:visible; } .apto .sb-header { background:none; border:0; padding:0; } .apto .sb-header h3 { font-size:18px; } .apto .sb-body { padding:6px 0 0; }
+  .form-row.cols-2.par { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:end; } .par input { width:100%; min-width:0; }
+  .plegado { border:1px solid var(--border2); border-radius:10px; margin-bottom:14px; } .plegado > summary { display:flex; align-items:center; justify-content:space-between; min-height:50px; padding:0 14px; font-weight:600; font-size:16px; cursor:pointer; list-style:none; } .plegado > summary::-webkit-details-marker { display:none; }
+  .plegado > summary .svg { transform:rotate(90deg); } .plegado[open] > summary .svg { transform:rotate(-90deg); } .plegado > div { padding:4px 14px 2px; }
+  #search-input { font-size:16px !important; min-height:48px; }
+  .filtro-veh { margin-bottom:12px; } .filtro-veh summary { min-height:44px; display:flex; align-items:center; color:var(--accent); font-weight:600; cursor:pointer; }
+}
 </style>
 </head>
 <body>
@@ -551,10 +573,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 <!-- MODAL -->
 <!-- MOBILE BOTTOM NAV -->
 <nav id="mobile-nav" aria-label="Principal">
-  <button class="mob-nav-btn active" id="mob-nav-dashboard" onclick="showPage('dashboard');setMobNav('dashboard')"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Panel</span></button>
-  <button class="mob-nav-btn" id="mob-nav-historial" onclick="showPage('historial');setMobNav('historial')"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Historial</span></button>
+  <button class="mob-nav-btn active" id="mob-nav-vehiculos" onclick="showPage('dashboard');setMobNav('vehiculos')"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2"/></svg><span>Vehículos</span></button>
   <button class="mob-nav-btn" id="mob-nav-registrar" onclick="abrirRegistrar()"><span class="mas-mob"><svg class="svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar</span></button>
-  <button class="mob-nav-btn" id="mob-nav-vehiculos" onclick="showMobVehiculos()"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2"/></svg><span>Vehículos</span></button>
   <button class="mob-nav-btn" id="mob-nav-buscar" onclick="showPage('buscar');setMobNav('buscar')"><svg class="svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4"/></svg><span>Buscar</span></button>
 </nav>
 
@@ -934,14 +954,18 @@ function renderSidebar() {
 }
 
 let paginaActual = 'dashboard';
+let apartado = '';   // móvil: apartado abierto de la ficha
+const esMovil = () => matchMedia('(max-width:768px)').matches;
+matchMedia('(max-width:768px)').addEventListener('change', () => { if (currentUser && !document.getElementById('modal-overlay').classList.contains('open')) showPage(paginaActual); });
 function anotarRuta(p) {
-  const h = p==='vehiculo' && currentVehicleId ? '#vehiculo-'+currentVehicleId : p==='buscar' || p==='historial' ? '#'+p : '';
-  if (currentUser && location.hash!==h) history.pushState(null, '', h || location.pathname+location.search);
+  const h = p==='vehiculo' && currentVehicleId ? '#vehiculo-'+currentVehicleId+(apartado&&esMovil()?'.'+apartado:'') : p==='buscar' || p==='historial' ? '#'+p : '';
+  if (currentUser && location.hash!==h) history.pushState({de:location.hash}, '', h || location.pathname+location.search);
 }
 function irARuta() {
-  const id = location.hash.startsWith('#vehiculo-') ? location.hash.slice(10) : null;
+  const id = location.hash.startsWith('#vehiculo-') ? location.hash.slice(10).split('.')[0] : null;
   const existe = id && myVehicles().some(v=>v.id===id);
   currentVehicleId = existe ? id : null;
+  apartado = existe && APARTADOS[location.hash.split('.')[1]] ? location.hash.split('.')[1] : '';
   const p = existe ? 'vehiculo' : ['#buscar','#historial'].includes(location.hash) ? location.hash.slice(1) : 'dashboard';
   renderAll(); showPage(p); setMobNav(p==='vehiculo'?'vehiculos':p);
 }
@@ -1031,7 +1055,7 @@ function estado(v) {
 }
 const COLOR = ['var(--green)','var(--orange)','var(--red)'];
 
-function abrirVehiculo(id) { currentVehicleId=id; renderAll(); showPage('vehiculo'); setMobNav('vehiculos'); document.getElementById('main').scrollTop=0; }
+function abrirVehiculo(id) { currentVehicleId=id; apartado=''; renderAll(); showPage('vehiculo'); setMobNav('vehiculos'); document.getElementById('main').scrollTop=0; }
 
 // ── Piezas visuales ──
 const ICO = {panel:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', lista:'M4 6h16M4 12h16M4 18h16', buscar:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4', mas:'M12 5v14M5 12h14', clip:'M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.6 1.6 0 0 1-2.3-2.3L14.5 7', coche:'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2', ir:'M9 5l7 7-7 7',
@@ -1159,6 +1183,16 @@ function renderDashboard() {
   if (panelFiltro==='vendidos'&&!vendidos.length) panelFiltro='todos';
   const chip = (k,n) => `<button type="button" class="chip" aria-pressed="${panelFiltro===k}" onclick="panelFiltro='${k}';renderDashboard()">${n}</button>`;
   const kpi = (a,b,c,x='') => `<div class="${x}"><b style="color:${c||'inherit'}">${a}</b><span>${b}</span></div>`;
+  if (esMovil()) {
+    pg.innerHTML = `<div class="page-header"><h2>Vehículos</h2></div><div class="content-body">
+      ${todos.length||vendidos.length?`<div class="filtros chips">${chip('todos','Todos')}${chip('avisos',`Con avisos (${activos.filter(x=>x.av.length).length})`)}${vendidos.length?chip('vendidos',`Vendidos (${vendidos.length})`):''}</div>`:''}
+      ${veh.length>8?`<div class="filtros"><input type="search" aria-label="Buscar vehículo o matrícula" placeholder="Buscar vehículo o matrícula" value="${esc(panelTexto)}" oninput="panelTexto=this.value;pintarFlota()"></div>`:''}
+      <div id="panel-lista"></div>
+      <div class="aptos" style="margin-top:24px"><button class="mov" onclick="filtroGlobal.veh='';filtroGlobal.tipo='todo';showPage('historial');setMobNav('historial')"><span class="txt"><b>Historial y gasto de la flota</b><small>${fmtMoney(gasto)} en taller en ${año}</small></span>${ico('ir',18)}</button>
+      <button class="mov" onclick="openModal('vehiculo')"><span class="txt"><b style="color:var(--accent)">Añadir vehículo</b></span>${ico('mas',18)}</button></div></div>`;
+    if (veh.length<=8) panelTexto = '';
+    pintarFlota(); return;
+  }
   const rec = ordenar(veh.flatMap(eventos).filter(e=>!e.copia&&e.f)).slice(0,5);
   pg.innerHTML = `<div class="page-header"><h2>Panel general</h2>${botonRegistrar()}</div><div class="content-body">
     <div class="kpis">${kpi(activos.length,activos.length===1?'vehículo activo':'vehículos activos','','solo-pc')}${kpi(venc,venc===1?'vencido':'vencidos',venc?'var(--red)':'')}${kpi(avisos,avisos===1?'aviso próximo':'avisos próximos',avisos?'var(--orange)':'')}${kpi(fmtMoney(gasto),'taller en '+año)}</div>
@@ -1186,7 +1220,7 @@ function pintarFlota() {
     return `<tr onclick="abrirVehiculo('${sid(v.id)}')"><th scope="row"><button class="enlace">${esc(nombreV(v))}</button><small>${[esc(v.tipo||''),!isOwner(v)&&'compartido'].filter(Boolean).join(' · ')}</small></th><td style="white-space:nowrap">${esc(v.matricula||'—')}</td>
       <td>${e.km?fmtKm(e.km):'—'}<small>${e.kmAnio}</small></td><td>${celda(de(e,'ITV'))}</td><td>${celda(de(e,'Próximo taller'))}</td>
       <td>${n?`<b style="font-weight:600;color:${n.nivel?COLOR[n.nivel]:'inherit'}">${n.pct} %</b><span class="barra"><i style="width:${Math.min(100,n.pct)}%;background:${['#4d7fd6','#d98a12','#c8351c'][n.nivel]}"></i></span>`:'—'}</td><td>${celda(de(e,'Seguro'))}</td></tr>`; }).join('')}</tbody></table></div>
-  <div class="lista-mov">${L.map(({v,e,av})=>`<button class="mov" onclick="abrirVehiculo('${sid(v.id)}')"><span class="txt"><span class="fila1"><b>${esc(nombreV(v))}</b><span>${e.km?fmtKm(e.km):''}</span></span><small>${esc(v.matricula||'—')}</small>
+  <div class="lista-mov">${L.map(({v,e,av})=>`<button class="mov" onclick="abrirVehiculo('${sid(v.id)}')">${silueta(v)}<span class="txt"><span class="fila1"><b>${esc(nombreV(v))}</b><span>${e.km?fmtKm(e.km):''}</span></span><small>${esc(v.matricula||'—')}</small>
     <span class="avisos">${av.length?av.map(f=>`<span class="n${f.nivel}">${f.aviso}</span>`).join(''):'<small>Todo al día</small>'}</span></span>${ico('ir',18)}</button>`).join('')}</div>`;
 }
 
@@ -1197,11 +1231,11 @@ function renderHistorialGlobal() {
   const L = veh.filter(v=>!f.veh||v.id===f.veh).flatMap(eventos);
   const avisos = veh.filter(v=>!v.vendido&&(!f.veh||v.id===f.veh)).flatMap(v=>calcular(v).av.map(a=>({v,a}))).sort((x,y)=>y.a.nivel-x.a.nivel);
   const T = {ITV:'itv', Seguro:'seguro', 'Neumáticos':'neu', 'Próximo taller':'taller'};
-  pg.innerHTML = `<div class="page-header"><h2>Historial</h2>${botonRegistrar(f.veh)}</div><div class="content-body">
+  pg.innerHTML = `${esMovil()?atras('Vehículos',''):''}<div class="page-header"><h2>Historial</h2>${botonRegistrar(f.veh)}</div><div class="content-body">${esMovil()?`<details class="plegado"><summary>Gasto por vehículo${ico('ir',18)}</summary><div style="padding-bottom:14px">${bloqueGasto(veh.filter(v=>!f.veh||v.id===f.veh))}</div></details>`:''}
     <div class="filtros">${veh.length>1?`<select aria-label="Vehículo" onchange="filtroGlobal.veh=this.value;filtroGlobal.n=30;renderHistorialGlobal()"><option value="">Toda la flota</option>${veh.map(v=>`<option value="${esc(v.id)}" ${f.veh===v.id?'selected':''}>${esc(nombreV(v))}${v.matricula?' · '+esc(v.matricula):''}</option>`).join('')}</select>`:''}
       <div class="filtros chips" style="margin-bottom:0">${chipsTipo(L,f,'tipoGlobal')}</div></div>
     <div class="cols" style="margin-top:8px"><div class="ancha">${lineaTiempo(L,f,true,'filtroGlobal.n+=30;renderHistorialGlobal()')}</div>
-      <div class="estrecha">${avisos.length?`<section><div class="tit"><h3>Próximos avisos</h3></div>${avisos.map(({v,a})=>`<button class="mov" onclick="abrirVehiculo('${sid(v.id)}')">${disco(T[a.nombre],34)}<span class="txt"><b style="font-weight:600;font-size:14px;color:${COLOR[a.nivel]}">${a.aviso}</b><br><small>${esc(nombreV(v))}</small></span>${ico('ir',18)}</button>`).join('')}</section>`:''}${bloqueGasto(veh.filter(v=>!f.veh||v.id===f.veh))}</div></div></div>`;
+      ${esMovil()?'':`<div class="estrecha">${avisos.length?`<section><div class="tit"><h3>Próximos avisos</h3></div>${avisos.map(({v,a})=>`<button class="mov" onclick="abrirVehiculo('${sid(v.id)}')">${disco(T[a.nombre],34)}<span class="txt"><b style="font-weight:600;font-size:14px;color:${COLOR[a.nivel]}">${a.aviso}</b><br><small>${esc(nombreV(v))}</small></span>${ico('ir',18)}</button>`).join('')}</section>`:''}${bloqueGasto(veh.filter(v=>!f.veh||v.id===f.veh))}</div>`}</div></div>`;
 }
 function tipoGlobal(k) { filtroGlobal.tipo=k; filtroGlobal.n=30; renderHistorialGlobal(); }
 function tipoFicha(k) { filtroFicha.tipo=k; filtroFicha.n=10; pintarHistorialFicha(); }
@@ -1209,7 +1243,7 @@ function pintarHistorialFicha() {
   const v = myVehicles().find(x=>x.id===currentVehicleId), box = document.getElementById('hist-ficha');
   if (!v||!box) return;
   const L = eventos(v);
-  box.innerHTML = (new Set(L.map(e=>e.tipo)).size>1 ? `<div class="filtros chips">${chipsTipo(L,filtroFicha,'tipoFicha')}</div>` : '') + lineaTiempo(L,filtroFicha,false,'filtroFicha.n+=20;pintarHistorialFicha()');
+  box.innerHTML = (new Set(L.map(e=>e.tipo)).size>1 && !(esMovil()&&apartado!=='todo') ? `<div class="filtros chips">${chipsTipo(L,filtroFicha,'tipoFicha')}</div>` : '') + lineaTiempo(L,filtroFicha,false,'filtroFicha.n+=20;pintarHistorialFicha()');
   pintarAdjuntos();
 }
 
@@ -1240,6 +1274,7 @@ function renderVehiclePage() {
   const v = myVehicles().find(x=>x.id===currentVehicleId);
   if (!v) { pg.innerHTML = `<div class="empty"><p>Selecciona un vehículo</p></div>`; return; }
   if (filtroFicha.vid!==v.id) Object.assign(filtroFicha,{tipo:'todo',n:10,vid:v.id});
+  if (esMovil()) return fichaMovil(pg, v);
   const e = estado(v), id = sid(v.id), edit = canEdit(v), s = getSeguros(v)[0]||{};
   const dl = L => `<div class="dl">${L.filter(x=>x[1]).map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')||'<div><span>Sin datos</span></div>'}</div>`;
   const titulo = (t,b='') => `<div class="tit"><h3>${t}</h3>${b}</div>`;
@@ -1256,6 +1291,57 @@ function renderVehiclePage() {
   </div></div></div>`;
   pintarHistorialFicha();
   loadDocs(v.id);
+}
+
+// ── Ficha en móvil: menú de apartados y una pantalla por apartado ──
+const APARTADOS = {itv:'ITV', seguro:'Seguro', neu:'Neumáticos', taller:'Taller', viaje:'Viajes', nota:'Notas', datos:'Datos del vehículo', docs:'Documentos', compartir:'Compartido', todo:'Historial completo'};
+function abrirApartado(k) { apartado = k; showPage('vehiculo'); document.getElementById('main').scrollTop = 0; }
+// Vuelve al nivel superior; usa el historial del navegador si se venía de ahí
+function volverA(hash) {
+  if (history.state && history.state.de===hash) return history.back();
+  if (hash) abrirApartado(''); else { showPage('dashboard'); setMobNav('dashboard'); }
+}
+const atras = (texto, hash) => `<button type="button" class="atras" onclick="volverA('${hash}')">${ico('ir',20)}${esc(texto)}</button>`;
+function fichaMovil(pg, v) {
+  const e = estado(v), id = sid(v.id), edit = canEdit(v), L = eventos(v), raiz = '#vehiculo-'+id;
+  const fila = n => v.vendido ? null : e.filas.find(f=>f.nombre===n);
+  const F = {itv:fila('ITV'), seguro:fila('Seguro'), neu:fila('Neumáticos'), taller:fila('Próximo taller')};
+  if (apartado==='compartir' && !isOwner(v)) apartado = '';
+  if (apartado) {
+    const k = apartado, t = TIPOS[k], f = F[k];
+    let c;
+    if (t) {
+      filtroFicha.tipo = k;
+      c = (f?`<div class="estado-apto f${f.nivel}">${k==='taller'?'Próxima revisión':k==='neu'?'El más gastado':'Vencimiento'}<b>${f.a}</b>${f.b||''}</div>`:'')
+        + (edit?`<button class="btn primary anadir" onclick="openModal('${t.form}','${id}')">${ico('mas',18)}${{itv:'Añadir ITV',seguro:'Añadir seguro',neu:'Añadir neumáticos',taller:'Añadir taller',viaje:'Añadir viaje',nota:'Añadir nota'}[k]}</button>`:'')
+        + (k==='neu'&&!v.vendido?`<div style="margin:10px 0 20px">${neumaticosMontados(v,e.km)}</div>`:'')
+        + '<div id="hist-ficha"></div>';
+    } else if (k==='todo') { filtroFicha.tipo = 'todo'; c = '<div id="hist-ficha"></div>'; }
+    else if (k==='datos') {
+      const dl = L => `<div class="dl">${L.filter(x=>x[1]).map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>`;
+      const compra = [['Fecha',v.fechaCompra&&fmtDate(v.fechaCompra)],['Kilómetros',v.kmCompra&&fmtKm(v.kmCompra)],['Importe',v.importeCompra&&fmtMoney(v.importeCompra)],['Vendedor',v.vendedor],['Notas',v.notasCompra]];
+      const venta = [['Fecha',v.fechaVenta&&fmtDate(v.fechaVenta)],['Kilómetros',v.kmVenta&&fmtKm(v.kmVenta)],['Comprador',v.comprador],['Notas',v.notasVenta]];
+      const parte = (t,L) => L.some(x=>x[1]) ? `<section><div class="tit"><h3>${t}</h3></div>${dl(L)}</section>` : '';
+      c = `<div class="apto">${dl([['Tipo',v.tipo],['Matrícula',v.matricula],['Motor',v.motor],['Potencia',v.potencia&&v.potencia+' CV'],['Presión delantera',v.presionDel&&v.presionDel+' bar'],['Presión trasera',v.presionTras&&v.presionTras+' bar'],['Uso medio',e.kmAnio],['Revisar cada',v.revisionKm&&fmtKm(v.revisionKm)]])}
+        ${parte('Compra',compra)}${v.vendido?parte('Venta',venta):''}
+        ${edit?`<div class="acciones"><button class="btn" onclick="openModal('vehiculo','${id}','${id}')">Editar datos</button>${v.vendido?'':`<button class="btn" onclick="openModal('venta','${id}')">Registrar venta</button>`}</div>`:''}</div>`;
+    } else c = `<div class="apto">${k==='docs' ? renderDocsBlock(v) : renderShares(v)}</div>`;
+    pg.innerHTML = atras(nombreV(v), raiz) + `<div class="page-header"><h2>${APARTADOS[k]}</h2></div><div class="content-body">${c}</div>`;
+    if (document.getElementById('hist-ficha')) pintarHistorialFicha();
+    if (k==='docs') loadDocs(v.id); else leerDocs(v.id).then(pintarAdjuntos, pintarAdjuntos);
+    return;
+  }
+  const cuenta = (k,uno,varios) => { const n = L.filter(x=>x.tipo===k).length; return n ? n+' '+(n===1?uno:varios) : 'Sin registros'; };
+  const linea = (k,disc,sub,nivel) => `<button class="mov" onclick="abrirApartado('${k}')">${disc}<span class="txt"><b>${APARTADOS[k]}</b>${nivel?`<span class="n${nivel}">${sub}</span>`:`<small>${sub}</small>`}</span>${ico('ir',18)}</button>`;
+  const gris = i => `<span class="disco" style="background:var(--bg4);color:var(--text2)">${ico(i,21)}</span>`;
+  const urg = ['itv','seguro','neu','taller'].map((k,i)=>({k,i,f:F[k]})).sort((a,b)=>(b.f?.nivel||0)-(a.f?.nivel||0)||a.i-b.i);
+  const n = (v.shares||[]).length;
+  pg.innerHTML = atras('Vehículos','') + `<div class="page-header"><div class="cabecera">${silueta(v,'#1c4fb0')}<div style="min-width:0"><h2>${esc(nombreV(v))}</h2><div class="meta">${v.matricula?`<span class="placa">${esc(v.matricula)}</span>`:''}${e.km?`<b>${fmtKm(e.km)}</b>`:''}</div></div></div></div>
+  <div class="content-body">${v.vendido?`<p style="margin-bottom:14px;color:var(--text2)">Vendido el ${fmtDate(v.fechaVenta)}${v.comprador?' a '+esc(v.comprador):''}</p>`:''}${!isOwner(v)?`<p style="margin-bottom:14px;color:var(--text2)">Compartido contigo: ${edit?'puedes editar':'solo lectura'}</p>`:''}
+  <div class="aptos">${urg.map(({k,f})=>linea(k,disco(k),f?f.valor:cuenta(k,'registro','registros'),f?.nivel)).join('')}
+    ${linea('viaje',disco('viaje'),cuenta('viaje','viaje','viajes'))}${linea('nota',disco('nota'),cuenta('nota','nota','notas'))}
+    ${linea('datos',gris('coche'),'Motor, presiones y compra')}${linea('docs',gris('clip'),'Fotos y PDF')}
+    ${linea('todo',gris('lista'),'Todo por fechas')}${isOwner(v)?linea('compartir',gris('ir'),n?'Con '+n+(n===1?' usuario':' usuarios'):'Con nadie'):''}</div></div>`;
 }
 
 function neumaticosMontados(v, km) {
@@ -1479,6 +1565,8 @@ function pintarFiltro() {
   const veh = myVehicles(), box = document.getElementById('search-filter');
   [...buscarSel].forEach(id => { if (!veh.some(v=>v.id===id)) buscarSel.delete(id); });
   if (veh.length < 2) { box.innerHTML = ''; return; }
+  const tit = document.getElementById('filtro-tit');
+  if (tit) tit.textContent = buscarSel.size ? `Buscando en ${buscarSel.size} vehículo${buscarSel.size>1?'s':''} · Cambiar` : 'En todos los vehículos · Cambiar';
   const chip = (id, texto, activo) => `<button type="button" class="chip" data-id="${id}" aria-pressed="${activo}" onclick="marcarBusqueda(this.dataset.id)">${activo?'✓ ':''}${texto}</button>`;
   box.innerHTML = chip('', 'Todos', !buscarSel.size)
     + veh.map(v => chip(v.id, esc([v.marca, v.modelo, v.matricula].filter(Boolean).join(' '))+(v.vendido?' (vendido)':''), buscarSel.has(v.id))).join('');
@@ -1496,9 +1584,10 @@ function renderBuscar() {
   pg.innerHTML = `<div class="page-header"><div><h2>Buscar en taller</h2>
     <div class="subtitle">Localiza conceptos y descripciones de facturas</div></div></div>
   <div class="content-body">
-    <div id="search-filter" role="group" aria-label="Vehículos en los que buscar"></div>
+    ${esMovil()?'':'<div id="search-filter" role="group" aria-label="Vehículos en los que buscar"></div>'}
     <input type="search" id="search-input" aria-label="Buscar en taller" value="${esc(buscarTexto)}" placeholder="Ej: batería, aceite, frenos, correa…"
-      oninput="doSearch()" style="width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'Inter';font-size:14px;margin-bottom:20px">
+      oninput="doSearch()" style="width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'Inter';font-size:14px;margin-bottom:${esMovil()?6:20}px">
+    ${esMovil()&&myVehicles().length>1?'<details class="filtro-veh"><summary id="filtro-tit"></summary><div id="search-filter" role="group" aria-label="Vehículos en los que buscar"></div></details>':'<div id="search-filter" hidden></div>'.repeat(esMovil()?1:0)}
     <div id="search-results"><div class="empty"><p>Escribe para buscar</p></div></div>
   </div>`;
   pintarFiltro();
@@ -1523,6 +1612,9 @@ function doSearch() {
   if (!found.length) { res.innerHTML = `<div class="empty"><p>Sin resultados para "<strong>${esc(q)}</strong>"${buscarSel.size?' en los vehículos marcados':''}</p></div>`; return; }
   res.innerHTML = found.map(({v,t,it,soloDesc}) => {
     const anotados = getNeus(v).filter(n=>n.tallerId===t.id).length;
+    if (esMovil()) return `<details class="ev" style="border-bottom:1px solid var(--border)"><summary><span class="txt"><b>${esc(corto(it.concepto))}</b><span>${esc(nombreV(v))}, ${fmtDate(t.fecha)}</span></span><span class="der"><b>${soloDesc?fmtMoney(t.importe):fmtMoney(it.importe||null)}</b>${soloDesc?'<span>factura</span>':''}</span></summary>
+      <div class="detalle"><div class="dl">${[['Taller',t.taller],['Kilómetros',t.km&&fmtKm(t.km)],['Cantidad',!soloDesc&&it.cantidad],['Total factura',t.importe&&fmtMoney(t.importe)]].filter(x=>x[1]).map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
+      <div class="acciones">${canEdit(v)?`<button class="btn small" onclick="openModal('taller','${sid(v.id)}','${sid(t.id)}')">Editar factura</button>`:''}${anotados?`<span class="badge ok">${anotados} en Neumáticos</span>`:''}</div></div></details>`;
     return `
     <div class="result-card">
       <div class="rc-header">
@@ -1613,8 +1705,39 @@ function openModal(type, vehicleId, itemId) {
   }
 
   if (v && ['venta','seguro','neu','taller','itv','historial','viaje'].includes(type)) title.textContent += ' · ' + nombreV(v);
+  plegarFormulario(type);
   pintarPendientes();
   overlay.classList.add('open');
+  body.scrollTop = 0;
+}
+
+// Móvil: lo imprescindible a la vista y el resto en bloques plegados. Los campos no cambian.
+function plegarFormulario(type) {
+  if (!esMovil()) return;
+  const body = document.getElementById('modal-body'), g = id => document.getElementById(id)?.closest('.form-group');
+  const bloque = (titulo, ids) => {
+    const G = ids.map(g).filter(Boolean); if (!G.length) return;
+    const d = document.createElement('details'); d.className = 'plegado';
+    d.innerHTML = `<summary>${titulo}${ico('ir',18)}</summary><div></div>`;
+    G[0].closest('.form-row, #modal-body > *').before(d);
+    G.forEach(x => { const r = document.createElement('div'); r.className = 'form-row'; r.append(x); d.lastElementChild.append(r); });
+    return d;
+  };
+  if (type==='vehiculo') {
+    const pie = body.querySelector('button.danger');
+    const B = [bloque('Revisión y presiones',['v-revisionKm','v-presionDel','v-presionTras']), bloque('Compra',['v-fechaCompra','v-kmCompra','v-importeCompra','v-vendedor','v-notasCompra']),
+      bloque('Venta',['v-fechaVenta','v-kmVenta','v-comprador','v-notasVenta'])];
+    B[2]?.lastElementChild.insertAdjacentHTML('afterbegin','<p style="font-size:14px;color:var(--text3);margin-bottom:10px">Déjalo vacío si no está vendido.</p>');
+    [...body.children].forEach(x => { if (x.matches('.form-sep') || (!x.children.length||!x.querySelector('.form-group')) && !B.includes(x) && x!==pie) x.remove(); });
+  }
+  if (type==='itv') bloque('Más datos',['i-lugar','i-obs']);
+  if (type==='seguro') bloque('Más datos',['s-descripcion']);
+  if (type==='viaje') { bloque('Más datos y rutas de Maps',['vj-descripcion','vj-notas','vj-url-0','vj-url-1']);
+    [...body.children].forEach(x => { if (x.matches('.form-sep') || !x.querySelector('.form-group')) x.remove(); }); }
+  // las filas que se han quedado vacías sobran; las parejas de datos cortos van en dos columnas
+  body.querySelectorAll('.form-row').forEach(r => { if (!r.children.length) r.remove(); });
+  [['t-fecha','t-km'],['i-fecha','i-vencimiento'],['i-km','i-importe'],['s-vencimiento','s-importe'],['h-fecha','h-km'],['vj-fecha','vj-kmSalida'],['vt-fecha','vt-km']]
+    .forEach(([a]) => g(a)?.closest('.form-row.cols-2')?.classList.add('par'));
 }
 
 function closeModal() {
@@ -1726,10 +1849,12 @@ async function saveModal() {
   const ok = await saveDB();
   boton.disabled = false;
   if (!ok) { currentVehicleId = anterior; renderAll(); showPage(paginaActual); return; }  // el formulario sigue abierto
+  const tipoGuardado = {taller:'taller',itv:'itv',seguro:'seguro',neu:'neu',viaje:'viaje',historial:'nota',vehiculo:editId?'datos':'',venta:''}[modalType]||'';
   const pendientes = anotacion ? adjPend : [];
   closeModal();
   renderAll();
   if (aBuscar) { showPage('buscar'); setMobNav('buscar'); return; }  // seguir donde estaba
+  if (tipoGuardado || anterior!==currentVehicleId) apartado = tipoGuardado;   // móvil: se ve lo que se acaba de guardar
   showPage('vehiculo'); setMobNav('vehiculos');
   if (pendientes.length) await adjuntar(v.id, anotacion, pendientes);
 }
@@ -2488,33 +2613,8 @@ async function deleteVehicleDocs(vehicleId) {
 // ================================================================
 function setMobNav(page) {
   document.querySelectorAll('.mob-nav-btn').forEach(b => b.classList.remove('active'));
-  const btn = document.getElementById('mob-nav-' + page);
+  const btn = document.getElementById('mob-nav-' + ({dashboard:'vehiculos',historial:'vehiculos'}[page]||page));
   if (btn) btn.classList.add('active');
-}
-
-function showMobVehiculos() {
-  setMobNav('vehiculos');
-  // Show vehicle picker as modal on mobile
-  const isMob = window.innerWidth <= 768;
-  if (!isMob) { showPage('dashboard'); return; }
-  const veh = myVehicles();
-  const overlay = document.getElementById('modal-overlay');
-  document.getElementById('modal-title').textContent = 'Mis vehículos';
-  document.getElementById('modal-save-btn').style.display = 'none';
-  document.getElementById('modal-body').innerHTML = (veh.length
-    ? veh.sort((a,b)=>!!a.vendido-!!b.vendido).map(v => `<button class="mov" onclick="selectMobVehicle('${sid(v.id)}')">${silueta(v)}<span class="txt"><b style="font-weight:600;font-size:16px">${esc(nombreV(v))}</b><br><small>${esc(v.matricula||'—')}${v.vendido?' · Vendido':''}</small></span>${ico('ir',18)}</button>`).join('')
-    : '<div class="empty"><p>No tienes vehículos todavía</p></div>')
-    + `<button class="btn" style="margin-top:16px" onclick="openModal('vehiculo')">${ico('mas',18)}Añadir vehículo</button>`;
-  overlay.classList.add('open');
-  modalType = '_mob_vehicle_picker';
-}
-
-function selectMobVehicle(id) {
-  currentVehicleId = id;
-  closeModal();
-  renderAll();
-  showPage('vehiculo');
-  setMobNav('vehiculos');
 }
 
 // Móvil: cada fila de un historial es una tarjeta que se despliega al tocarla
