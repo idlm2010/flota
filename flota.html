@@ -427,6 +427,9 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 .sub-item input { min-width:0; min-height:44px; padding:8px 10px; background:var(--bg3); border:1px solid var(--border2); border-radius:8px; color:var(--text); font:inherit; font-size:16px; } .sub-item .del-btn { min-height:44px; } .add-sub-btn { min-height:44px; font:inherit; font-size:14px; }
 .antes { font-size:13px; color:var(--orange); }
 .rc-pie { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:0 20px 16px; }
+.adj { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:8px 0; border-top:1px solid var(--border); font-size:14px; } .adj > span:first-child { display:flex; align-items:center; gap:10px; flex:1 1 200px; min-width:0; } .adj > span:first-child > span { flex:1; min-width:0; overflow-wrap:anywhere; } .adj .acciones { margin:0; }
+.adj small { display:block; font-size:13px; color:var(--text3); } .adj input { width:100%; min-height:44px; padding:8px 10px; border:1px solid var(--border2); border-radius:8px; background:var(--bg3); color:var(--text); font:inherit; font-size:16px; }
+.ev .txt .clip { display:flex; margin-top:2px; align-items:center; gap:4px; font-size:13px; } label.btn { cursor:pointer; }
 </style>
 </head>
 <body>
@@ -1029,7 +1032,7 @@ const COLOR = ['var(--green)','var(--orange)','var(--red)'];
 function abrirVehiculo(id) { currentVehicleId=id; renderAll(); showPage('vehiculo'); setMobNav('vehiculos'); document.getElementById('main').scrollTop=0; }
 
 // ── Piezas visuales ──
-const ICO = {panel:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', lista:'M4 6h16M4 12h16M4 18h16', buscar:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4', mas:'M12 5v14M5 12h14', coche:'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2', ir:'M9 5l7 7-7 7',
+const ICO = {panel:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', lista:'M4 6h16M4 12h16M4 18h16', buscar:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4', mas:'M12 5v14M5 12h14', clip:'M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.6 1.6 0 0 1-2.3-2.3L14.5 7', coche:'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2', ir:'M9 5l7 7-7 7',
   taller:'M14 7a4 4 0 0 1 5-3l-3 3 1 2 2 1 3-3a4 4 0 0 1-6 5l-8 8-3-3 8-8z', itv:'M5 12l5 5 9-10', seguro:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', neu:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', viaje:'M7 20L10 4M17 20L14 4M12 6v2M12 11v2M12 16v2', nota:'M6 3h9l4 4v14H6zM9 11h7M9 15h7'};
 const ico = (n,s=20) => `<svg class="svg" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
 // form: tipo de formulario; col: lista del vehículo donde se guarda
@@ -1094,15 +1097,16 @@ const corto = (t,n=90) => t.length>n ? t.slice(0,n).trimEnd()+'…' : t;
 function filaEvento(e, global) {
   const vid = sid(e.v.id), id = sid(e.id), edit = canEdit(e.v);
   const det = e.det.filter(d=>d[1]);
-  const borrar = e.tipo==='seguro' ? `deleteSeguro('${vid}','${id}')` : e.tipo==='neu' ? `deleteNeu('${vid}','${id}')` : `deleteItem('${e.col}','${vid}','${id}')`;
+  const borrar = ADJ[e.tipo] ? `eliminarAnotacion('${e.tipo}','${vid}','${id}')` : e.tipo==='neu' ? `deleteNeu('${vid}','${id}')` : `deleteItem('${e.col}','${vid}','${id}')`;
   const cuerpo = (det.length||e.dif ? `<div class="dl">${det.map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}${e.dif?`<div><span>Frente al anterior</span><b>${e.dif}</b></div>`:''}</div>` : '')
     + (e.items?.length ? `<div class="dl" style="border-top:1px solid var(--border2);margin-top:6px">${e.items.map(i=>`<div><span>${esc(i.concepto)}${i.cantidad&&Number(i.cantidad)!==1?' × '+esc(i.cantidad):''}</span><b>${i.importe||i.importe===0?fmtMoney(i.importe):'—'}</b></div>`).join('')}</div>` : '')
     + (e.nota ? `<p style="white-space:pre-line;margin-top:8px">${esc(e.nota)}</p>` : '')
     + (e.tipo==='nota' && e.t.length>90 ? `<p style="white-space:pre-line">${esc(e.t)}</p>` : '')
+    + (ADJ[e.tipo] ? `<div data-adj="${vid}|${e.tipo}|${id}"></div>` : '')
     + `<div class="acciones">${(e.urls||[]).map((x,i)=>`<a class="btn small" href="${esc(x)}" target="_blank" rel="noopener" style="text-decoration:none">Ver ruta ${i+1}</a>`).join('')}`
     + (global ? `<button class="btn small" onclick="abrirVehiculo('${vid}')">Abrir ficha</button>`
       : edit ? `<button class="btn small" onclick="openModal('${TIPOS[e.tipo].form}','${vid}','${id}')">Editar</button><button class="btn small danger" onclick="${borrar}">Eliminar</button>` : '') + `</div>`;
-  return `<details class="ev"><summary>${disco(e.tipo)}<span class="txt"><b>${esc(corto(e.t))}</b><span>${esc([global&&nombreV(e.v),e.s].filter(Boolean).join(', '))}</span></span>
+  return `<details class="ev" ${global&&ADJ[e.tipo]?`ontoggle="if(this.open)leerDocs('${vid}').then(pintarAdjuntos,pintarAdjuntos)"`:''}><summary>${disco(e.tipo)}<span class="txt"><b>${esc(corto(e.t))}</b><span>${esc([global&&nombreV(e.v),e.s].filter(Boolean).join(', '))}</span>${ADJ[e.tipo]?`<span data-clip="${vid}|${e.tipo}|${id}"></span>`:''}</span>
     <span class="der">${e.imp?`<b>${fmtMoney(e.imp)}</b>`:''}<span>${e.f?diaMes(e.f):'Sin fecha'}</span></span></summary><div class="detalle">${cuerpo}</div></details>`;
 }
 
@@ -1204,6 +1208,7 @@ function pintarHistorialFicha() {
   if (!v||!box) return;
   const L = eventos(v);
   box.innerHTML = (new Set(L.map(e=>e.tipo)).size>1 ? `<div class="filtros chips">${chipsTipo(L,filtroFicha,'tipoFicha')}</div>` : '') + lineaTiempo(L,filtroFicha,false,'filtroFicha.n+=20;pintarHistorialFicha()');
+  pintarAdjuntos();
 }
 
 // ── Registrar: un único botón para anotar cualquier cosa ──
@@ -1273,13 +1278,6 @@ function setSeguros(v, list) {
   v.seguros = list;
   const { id, ...vigente } = getSeguros({ seguros: list })[0] || {};
   v.seguro = vigente;
-}
-
-function deleteSeguro(vehicleId, id) {
-  const v = DB.vehicles.find(x => x.id === vehicleId);
-  if (!v || !canEdit(v) || !confirm('¿Eliminar este seguro?')) return;
-  setSeguros(v, getSeguros(v).filter(x => x.id !== id));
-  saveDB(); renderAll(); showPage('vehiculo');
 }
 
 function diffSeguro(actual, previo) {
@@ -1552,7 +1550,7 @@ function switchTab(t) {
 }
 
 function openModal(type, vehicleId, itemId) {
-  neuOrigen = null;
+  neuOrigen = null; adjPend = [];
   modalType = type; editId = itemId||null;
   if (vehicleId) currentVehicleId = vehicleId;
   const v = myVehicles().find(x=>x.id===currentVehicleId);
@@ -1576,7 +1574,7 @@ function openModal(type, vehicleId, itemId) {
     const list = v ? getSeguros(v) : [];
     const last = list[0] || {};
     body.innerHTML = buildSeguroForm(editId ? list.find(x=>x.id===editId) || {}
-      : { compania: last.compania, poliza: last.poliza, importe: last.importe });
+      : { compania: last.compania, poliza: last.poliza, importe: last.importe }) + bloqueAdjuntar(v,'seguro',editId);
   } else if (type==='neu') {
     title.textContent = editId?'Editar neumáticos':'Nuevos neumáticos';
     const et = editId ? getNeus(v).find(x=>x.id===editId) : {pos:'del2'};
@@ -1590,7 +1588,7 @@ function openModal(type, vehicleId, itemId) {
   } else if (type==='itv') {
     title.textContent = editId?'Editar ITV':'Nueva ITV';
     const et = editId ? (v?.itvs||[]).find(x=>x.id===editId) : {};
-    body.innerHTML = buildITVForm(et||{});
+    body.innerHTML = buildITVForm(et||{}) + bloqueAdjuntar(v,'itv',editId);
   } else if (type==='historial') {
     title.textContent = editId?'Editar anotación':'Nueva anotación';
     const et = editId ? (v?.historial||[]).find(x=>x.id===editId) : {};
@@ -1613,12 +1611,13 @@ function openModal(type, vehicleId, itemId) {
   }
 
   if (v && ['venta','seguro','neu','taller','itv','historial','viaje'].includes(type)) title.textContent += ' · ' + nombreV(v);
+  pintarPendientes();
   overlay.classList.add('open');
 }
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
-  modalType = null; editId = null; subItems = []; pendingDoc = null; neuOrigen = null;
+  modalType = null; editId = null; subItems = []; pendingDoc = null; neuOrigen = null; adjPend = [];
   setMobNav({vehiculo:'vehiculos'}[paginaActual]||paginaActual);
 }
 
@@ -1626,6 +1625,8 @@ function val(id) { const el=document.getElementById(id); return el?el.value:''; 
 
 async function saveModal() {
   if (modalType==='doc') return uploadDoc();
+  if (modalType==='adj') return guardarAdjuntos();
+  let anotacion = null;
   const v = myVehicles().find(x=>x.id===currentVehicleId);
   const anterior = currentVehicleId;
 
@@ -1669,6 +1670,7 @@ async function saveModal() {
   } else if (modalType==='seguro' && v) {
     if (!val('s-vencimiento')) { alert('La fecha de vencimiento es obligatoria'); return; }
     const obj={id:editId||uid(),compania:val('s-compania'),poliza:val('s-poliza'),vencimiento:val('s-vencimiento'),importe:val('s-importe'),descripcion:val('s-descripcion')};
+    anotacion = {tipo:'seguro', id:obj.id};
     const list = getSeguros(v);
     setSeguros(v, editId ? list.map(x => x.id===editId ? obj : x) : [...list, obj]);
   } else if (modalType==='neu' && v) {
@@ -1696,6 +1698,7 @@ async function saveModal() {
   } else if (modalType==='itv' && v) {
     if (!v.itvs) v.itvs=[];
     const obj={id:editId||uid(),fecha:val('i-fecha'),vencimiento:val('i-vencimiento'),km:val('i-km'),importe:val('i-importe'),lugar:val('i-lugar'),observaciones:val('i-obs')};
+    anotacion = {tipo:'itv', id:obj.id};
     if (editId) { const idx=v.itvs.findIndex(x=>x.id===editId); if(idx>=0) v.itvs[idx]=obj; }
     else v.itvs.push(obj);
   } else if (modalType==='historial' && v) {
@@ -1720,10 +1723,12 @@ async function saveModal() {
   const ok = await saveDB();
   boton.disabled = false;
   if (!ok) { currentVehicleId = anterior; renderAll(); showPage(paginaActual); return; }  // el formulario sigue abierto
+  const pendientes = anotacion ? adjPend : [];
   closeModal();
   renderAll();
   if (aBuscar) { showPage('buscar'); setMobNav('buscar'); return; }  // seguir donde estaba
   showPage('vehiculo'); setMobNav('vehiculos');
+  if (pendientes.length) await adjuntar(v.id, anotacion, pendientes);
 }
 
 async function deleteVehicle(id) {
@@ -2172,20 +2177,172 @@ function renderDocsBlock(v) {
   </div><div class="sb-body" id="docs-body">Cargando documentos…</div></div>`;
 }
 
+// ── Archivos de una ITV o de un seguro ──
+// Son documentos normales del vehículo con una referencia: ref {tipo, id}
+const ADJ = {itv:'ITV', seguro:'Seguro'};
+const docsVeh = {};      // documentos leídos, por vehículo; null si falló la lectura
+let turnoDocs = 0, adjPend = [];   // adjPend: [{blob,nombre} | {docId,nombre}] sin guardar
+
+async function leerDocs(vid, forzar) {
+  if (!forzar && docsVeh[vid]) return docsVeh[vid];
+  const turno = ++turnoDocs;
+  try {
+    const L = Object.values(await dbFetch(`/docsMeta/${vid}.json`) || {}).sort((a,b) => b.ts.localeCompare(a.ts));
+    L.forEach(d => docList[d.id] = { ...d, vid });
+    if (docsVeh[vid]?.turno > turno) return docsVeh[vid];   // ya hay una lectura más reciente
+    L.turno = turno; docsVeh[vid] = L;
+    return L;
+  } catch(e) { if (!docsVeh[vid]) docsVeh[vid] = null; throw e; }
+}
+const vehPorId = id => (DB.vehicles||[]).find(x => sid(x.id)===id);
+const buscarAnotacion = (v, ref) => !v||!ref ? null : (ref.tipo==='itv' ? v.itvs||[] : ref.tipo==='seguro' ? getSeguros(v) : []).find(x => x.id===ref.id) || null;
+const nombreAnotacion = (tipo, x) => tipo==='itv' ? 'ITV '+(x.fecha?fmtDate(x.fecha):'') : ['Seguro', x.compania, x.vencimiento&&'vence '+fmtDate(x.vencimiento)].filter(Boolean).join(' ');
+const adjuntosDe = (vid, tipo, id) => (docsVeh[vid]||[]).filter(d => d.ref && d.ref.tipo===tipo && sid(d.ref.id)===id);
+const docsLibres = v => (docsVeh[v.id]||[]).filter(d => !buscarAnotacion(v, d.ref));
+
+function pintarAdjuntos() {
+  document.querySelectorAll('[data-clip]').forEach(el => {
+    const n = adjuntosDe(...el.dataset.clip.split('|')).length;
+    el.innerHTML = n ? `<span class="clip">${ico('clip',15)}${n} archivo${n>1?'s':''}</span>` : '';
+  });
+  document.querySelectorAll('[data-adj]').forEach(el => {
+    const [vid, tipo, id] = el.dataset.adj.split('|'), v = vehPorId(vid), ficha = !!el.closest('#hist-ficha');
+    if (!v) return;
+    const edit = ficha && canEdit(v), L = adjuntosDe(vid, tipo, id);
+    if (docsVeh[vid]===null) { el.innerHTML = '<p class="veh-extra" style="margin-top:8px">No se han podido cargar los archivos.</p>'; return; }
+    el.innerHTML = L.map(d => `<div class="adj"><span>${ico('clip',18)}<span>${esc(d.descripcion)}<small>${fmtSize(d.size)}</small></span></span><span class="acciones">
+        <button class="btn small" onclick="viewDoc('${sid(d.id)}')">Ver</button><button class="btn small" onclick="downloadDoc('${sid(d.id)}')">Descargar</button>${edit?`<button class="btn small" onclick="quitarAdjunto('${vid}','${sid(d.id)}')">Quitar</button>`:''}</span></div>`).join('')
+      + (edit && docsVeh[vid] ? `<button class="btn small" style="margin-top:10px" onclick="abrirAdjuntar('${vid}','${tipo}','${id}')">${ico('clip',18)}Adjuntar foto o PDF</button>` : '');
+  });
+}
+
+// Bloque para elegir archivos, en los formularios y en "Adjuntar foto o PDF"
+function bloqueAdjuntar(v, tipo, id) {
+  if (!v) return '';
+  const ya = id ? adjuntosDe(sid(v.id), tipo, sid(id)) : [], libres = docsLibres(v);
+  const pick = (t, attrs) => `<label class="btn">${t}<input type="file" ${attrs} hidden onchange="elegirAdjuntos(this)"></label>`;
+  return `<hr class="form-sep"><div class="form-group"><label>Archivos</label></div>
+    ${ya.length?`<p class="veh-extra" style="margin:4px 0 8px">Ya adjuntos: ${ya.map(d=>esc(d.descripcion)).join(', ')}</p>`:''}
+    <div id="adj-pend"></div>
+    <div class="acciones">${pick('Hacer foto','accept="image/*" capture="environment"')}${pick('Elegir archivo','accept="image/*,application/pdf" multiple')}</div>
+    ${libres.length?`<div class="form-group" style="margin-top:12px"><label for="adj-libre">O elige uno ya subido en Documentos</label><select id="adj-libre" onchange="elegirSubido(this)"><option value="">Elige un documento</option>${libres.map(d=>`<option value="${esc(d.id)}">${esc(d.descripcion)}, ${new Date(d.ts).toLocaleDateString('es-ES')}</option>`).join('')}</select></div>`:''}`;
+}
+function pintarPendientes() {
+  const box = document.getElementById('adj-pend');
+  if (box) box.innerHTML = adjPend.map((p,i) => `<div class="adj"><span>${ico('clip',18)}${p.docId ? `<span>${esc(p.nombre)}<small>Ya subido</small></span>`
+    : `<span><input aria-label="Nombre del archivo ${i+1}" placeholder="Nombre (opcional)" value="${esc(p.nombre)}" oninput="adjPend[${i}].nombre=this.value"><small>${p.blob.type==='application/pdf'?'PDF':'Foto'}, ${fmtSize(p.blob.size)}</small></span>`}</span>
+    <button type="button" class="btn small" aria-label="Quitar archivo ${i+1}" onclick="adjPend.splice(${i},1);pintarPendientes()">✕</button></div>`).join('');
+  document.querySelectorAll('#adj-libre option').forEach(o => o.disabled = !!o.value && adjPend.some(p=>p.docId===o.value));
+}
+async function elegirAdjuntos(input) {
+  const files = [...input.files], destino = adjPend;
+  input.value = '';
+  for (const f of files) {
+    const blob = await prepararArchivo(f);
+    if (adjPend !== destino) return;   // se cerró el formulario mientras tanto
+    if (blob) destino.push({ blob, nombre: f.type==='application/pdf' ? f.name.replace(/\.pdf$/i,'') : '' });
+    pintarPendientes();
+  }
+}
+function elegirSubido(sel) {
+  const d = docList[sel.value];
+  if (d) adjPend.push({ docId: d.id, nombre: d.descripcion });
+  sel.value = ''; pintarPendientes();
+}
+function abrirAdjuntar(vid, tipo, id) {
+  const v = vehPorId(vid), x = buscarAnotacion(v, {tipo, id});
+  if (!x || !canEdit(v)) return;
+  adjPend = []; modalType = 'adj'; editId = null; adjDestino = { vid: v.id, ref: {tipo, id: x.id} };
+  document.getElementById('modal-title').textContent = 'Adjuntar a '+nombreAnotacion(tipo, x);
+  document.getElementById('modal-save-btn').style.display = '';
+  document.getElementById('modal-body').innerHTML = bloqueAdjuntar(v, tipo, x.id).replace('<hr class="form-sep">','');
+  document.getElementById('modal-overlay').classList.add('open');
+}
+let adjDestino = null;
+async function guardarAdjuntos() {
+  if (!adjPend.length) { alert('Elige al menos un archivo'); return; }
+  const { vid, ref } = adjDestino, L = adjPend;
+  closeModal();
+  await adjuntar(vid, ref, L);
+}
+// Sube los archivos nuevos y enlaza los ya subidos. La anotación ya está guardada.
+async function adjuntar(vid, ref, L) {
+  const v = DB.vehicles.find(x => x.id===vid), x = buscarAnotacion(v, ref);
+  if (!x || !canEdit(v)) return;
+  const usados = adjuntosDe(sid(vid), ref.tipo, sid(ref.id)).map(d=>d.descripcion), fallos = [];
+  const base = nombreAnotacion(ref.tipo, x);
+  for (const [i,p] of L.entries()) {
+    showLoading(L.length>1 ? `Guardando archivo ${i+1} de ${L.length}…` : 'Guardando archivo…');
+    let nombre = p.nombre.trim();
+    if (!nombre) { nombre = base; for (let k=2; usados.includes(nombre); k++) nombre = `${base} (${k})`; }
+    try {
+      if (p.docId) await dbFetch(`/docsMeta/${vid}/${p.docId}/ref.json`, 'PUT', ref);
+      else await subirDoc(vid, p.blob, nombre, ref);
+      usados.push(nombre);
+    } catch(e) { console.error(e); fallos.push(nombre); }
+  }
+  hideLoading();
+  await recargarDocs(vid);
+  if (fallos.length) alert(`${ADJ[ref.tipo]==='ITV'?'La ITV':'El seguro'} está guardado en la app, pero no se ${fallos.length>1?'han':'ha'} podido adjuntar: ${fallos.join(', ')}. Abre la anotación y pulsa "Adjuntar foto o PDF" para repetirlo.`);
+  else showToast(L.length>1 ? 'Archivos adjuntados' : 'Archivo adjuntado');
+}
+async function recargarDocs(vid) {
+  if (document.getElementById('docs-body') && currentVehicleId===vid) return loadDocs(vid);
+  await leerDocs(vid, true).catch(()=>{}); pintarAdjuntos();
+}
+async function quitarAdjunto(vid, id) {
+  const v = vehPorId(vid);
+  if (!v || !canEdit(v) || !confirm('¿Quitar este archivo de la anotación? Seguirá en Documentos.')) return;
+  try { await dbFetch(`/docsMeta/${v.id}/${id}/ref.json`, 'DELETE'); } catch(e) { alert('No se ha podido quitar el archivo'); }
+  await recargarDocs(v.id);
+}
+
+// Eliminar una ITV o un seguro: si tiene archivos, se pregunta qué hacer con ellos
+async function eliminarAnotacion(tipo, vid, id) {
+  const v = vehPorId(vid), x = buscarAnotacion(v, {tipo, id});
+  if (!x || !canEdit(v)) return;
+  showLoading('Comprobando archivos…');
+  try { await leerDocs(v.id, true); } catch(e) { alert('No se ha podido comprobar si tiene archivos. Revisa la conexión y vuelve a intentarlo.'); return; } finally { hideLoading(); }
+  const L = adjuntosDe(vid, tipo, id);
+  if (!L.length) { if (confirm(tipo==='itv' ? '¿Eliminar esta ITV?' : '¿Eliminar este seguro?')) await borrarAnotacion(v, tipo, x.id, [], false); return; }
+  modalType = 'borrar'; editId = null;
+  document.getElementById('modal-title').textContent = 'Eliminar '+nombreAnotacion(tipo, x);
+  document.getElementById('modal-save-btn').style.display = 'none';
+  const body = document.getElementById('modal-body');
+  body.innerHTML = `<p style="margin-bottom:6px">Tiene ${L.length===1?'un archivo adjunto':L.length+' archivos adjuntos'}:</p><ul style="margin:0 0 16px 20px">${L.map(d=>`<li>${esc(d.descripcion)}</li>`).join('')}</ul>
+    <div style="display:grid;gap:10px"><button type="button" class="btn">Eliminar y conservar ${L.length===1?'el archivo':'los archivos'} en Documentos</button><button type="button" class="btn danger">Eliminar también ${L.length===1?'el archivo':'los archivos'}</button></div>`;
+  body.querySelectorAll('button').forEach((b,i) => b.onclick = () => { closeModal(); borrarAnotacion(v, tipo, x.id, L, i===1); });
+  document.getElementById('modal-overlay').classList.add('open');
+}
+async function borrarAnotacion(v, tipo, id, docs, borrarDocs) {
+  if (tipo==='itv') v.itvs = (v.itvs||[]).filter(x => x.id!==id);
+  else setSeguros(v, getSeguros(v).filter(x => x.id!==id));
+  const vid = v.id;
+  if (!await saveDB()) return;   // no se eliminó nada
+  renderAll(); showPage(paginaActual);
+  let fallo = false;
+  for (const d of docs) {
+    try {
+      if (borrarDocs) { await dbFetch(`/docsMeta/${vid}/${d.id}.json`, 'DELETE'); await dbFetch(`/docsData/${vid}/${d.id}.json`, 'DELETE'); docCache.delete(d.id); }
+      else await dbFetch(`/docsMeta/${vid}/${d.id}/ref.json`, 'DELETE');
+    } catch(e) { fallo = true; }
+  }
+  if (docs.length) await recargarDocs(vid);
+  if (fallo && borrarDocs) alert('Se ha eliminado la anotación, pero algún archivo no se ha podido borrar. Míralo en Documentos.');
+}
+
 async function loadDocs(vehicleId) {
   const box = document.getElementById('docs-body');
   try {
-    const raw = await dbFetch(`/docsMeta/${vehicleId}.json`);
+    const docs = await leerDocs(vehicleId, true);
+    pintarAdjuntos();
     if (vehicleId !== currentVehicleId || !box.isConnected) return;
-    const docs = Object.values(raw || {}).sort((a,b) => b.ts.localeCompare(a.ts));
-    const edit = canEdit(DB.vehicles.find(x => x.id === vehicleId));
-    const res = document.querySelector('[data-k="'+vehicleId+':docs"] summary .veh-extra');
-    if (res) res.textContent = docs.length ? 'Último: '+docs[0].descripcion : 'Sin documentos';
+    const v = DB.vehicles.find(x => x.id === vehicleId), edit = canEdit(v);
     if (!docs.length) { box.innerHTML = '<div class="empty" style="padding:20px 0"><p>Sin documentos</p></div>'; return; }
     box.innerHTML = docs.map(d => {
-      docList[d.id] = { ...d, vid: vehicleId };
+      const x = buscarAnotacion(v, d.ref);
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="flex:1;min-width:180px"><strong>${esc(d.descripcion)}</strong>
+        <div style="flex:1;min-width:180px"><strong>${esc(d.descripcion)}</strong>${x?` <span class="badge info">${ADJ[d.ref.tipo]}${d.ref.tipo==='itv'&&x.fecha?' '+fmtDate(x.fecha):d.ref.tipo==='seguro'&&x.compania?' '+esc(x.compania):''}</span>`:''}
           <div style="font-size:13px;color:var(--text2)">Subido por ${esc(d.username)} el ${new Date(d.ts).toLocaleDateString('es-ES')}, ${fmtSize(d.size)}</div></div>
         <div style="display:flex;gap:6px">
           <button class="btn small" onclick="viewDoc('${d.id}')">Ver</button>
@@ -2193,7 +2350,7 @@ async function loadDocs(vehicleId) {
           ${edit ? `<button class="btn small danger" aria-label="Borrar" onclick="deleteDoc('${vehicleId}','${d.id}')">✕</button>` : ''}
         </div></div>`;
     }).join('');
-  } catch(e) { box.textContent = 'No se han podido cargar los documentos. Vuelve a abrir la ficha.'; }
+  } catch(e) { pintarAdjuntos(); box.textContent = 'No se han podido cargar los documentos. Vuelve a abrir la ficha.'; }
 }
 
 async function shrinkImage(file) {
@@ -2211,15 +2368,20 @@ async function shrinkImage(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// Reduce las fotos y comprueba tipo y tamaño; devuelve null (y avisa) si no vale
+async function prepararArchivo(file) {
+  try {
+    if (file.type.startsWith('image/')) file = await shrinkImage(file);
+    else if (file.type !== 'application/pdf') { alert('Solo se admiten fotos y PDF'); return null; }
+  } catch(e) { alert('No se ha podido leer la imagen. Prueba con un JPG o PNG.'); return null; }
+  if (file.size > DOC_MAX) { alert(`El archivo ocupa ${fmtSize(file.size)} y el máximo son 20 MB`); return null; }
+  return file;
+}
+
 async function pickDoc(input, vehicleId) {
   let file = input.files[0];
   input.value = '';
-  if (!file) return;
-  try {
-    if (file.type.startsWith('image/')) file = await shrinkImage(file);
-    else if (file.type !== 'application/pdf') { alert('Solo se admiten fotos y PDF'); return; }
-  } catch(e) { alert('No se ha podido leer la imagen. Prueba con un JPG o PNG.'); return; }
-  if (file.size > DOC_MAX) { alert(`El archivo ocupa ${fmtSize(file.size)} y el máximo son 20 MB`); return; }
+  if (!file || !(file = await prepararArchivo(file))) return;
   pendingDoc = { vehicleId, blob: file };
   modalType = 'doc';
   document.getElementById('modal-title').textContent = 'Nuevo documento';
@@ -2230,14 +2392,9 @@ async function pickDoc(input, vehicleId) {
   document.getElementById('modal-overlay').classList.add('open');
 }
 
-async function uploadDoc() {
-  const descripcion = val('doc-desc').trim();
-  if (!descripcion) { alert('Escribe una descripción'); return; }
-  const { vehicleId, blob } = pendingDoc;
-  if (!canEdit(DB.vehicles.find(x => x.id === vehicleId))) return;
-  const id = uid(), btn = document.getElementById('modal-save-btn');
-  btn.disabled = true;
-  showLoading('Subiendo documento…');
+// Sube el contenido troceado y después su ficha. Si falla, limpia lo subido y lanza el error.
+async function subirDoc(vehicleId, blob, descripcion, ref) {
+  const id = uid();
   try {
     const b64 = await new Promise((ok, ko) => {
       const r = new FileReader();
@@ -2246,12 +2403,25 @@ async function uploadDoc() {
     });
     for (let i = 0; i*DOC_CHUNK < b64.length; i++)
       await dbFetch(`/docsData/${vehicleId}/${id}/c${i}.json`, 'PUT', b64.slice(i*DOC_CHUNK, (i+1)*DOC_CHUNK));
-    await dbFetch(`/docsMeta/${vehicleId}/${id}.json`, 'PUT',
-      { id, descripcion, username: currentUser.username, ts: tsNow(), size: blob.size, type: blob.type });
+    const meta = { id, descripcion, username: currentUser.username, ts: tsNow(), size: blob.size, type: blob.type };
+    if (ref) meta.ref = ref;
+    await dbFetch(`/docsMeta/${vehicleId}/${id}.json`, 'PUT', meta);
+  } catch(e) { dbFetch(`/docsData/${vehicleId}/${id}.json`, 'DELETE').catch(() => {}); throw e; }
+}
+
+async function uploadDoc() {
+  const descripcion = val('doc-desc').trim();
+  if (!descripcion) { alert('Escribe una descripción'); return; }
+  const { vehicleId, blob } = pendingDoc;
+  if (!canEdit(DB.vehicles.find(x => x.id === vehicleId))) return;
+  const btn = document.getElementById('modal-save-btn');
+  btn.disabled = true;
+  showLoading('Subiendo documento…');
+  try {
+    await subirDoc(vehicleId, blob, descripcion);
     closeModal();
     loadDocs(vehicleId);
   } catch(e) {
-    dbFetch(`/docsData/${vehicleId}/${id}.json`, 'DELETE').catch(() => {});
     alert('No se ha podido subir el documento. Revisa la conexión y pulsa Guardar otra vez.');
   } finally { btn.disabled = false; hideLoading(); }
 }
