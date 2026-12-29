@@ -414,7 +414,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
   #topbar { background:var(--bg3); }
   .page-header { flex-direction:row; padding:18px 16px 0; } .page-header h2 { font-size:24px; }
   .content-body { padding:16px 16px 28px; }
-  .page-header .registrar { display:none; }
   .tabla-caja { display:none; } .lista-mov { display:block; }
   .kpis { margin-left:0; gap:12px; } .kpis > div { flex:1 1 0; padding:0; border:0; } .kpis b { font-size:20px; } .kpis span { font-size:13px; } .kpis .solo-pc { display:none; }
   .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-right:-16px; padding-right:16px; } .chips::-webkit-scrollbar { display:none; }
@@ -433,6 +432,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 
 /* ═══ MÓVIL: ficha por apartados (en PC no cambia nada) ═══ */
 #toast { pointer-events:none; }
+#sidebar .registrar { position:sticky; top:0; z-index:1; flex:none; justify-content:center; margin:0 0 10px; }
+.tit-hist { justify-content:flex-start; gap:16px; }
 .form-group { min-width:0; } .form-group input:not([type=checkbox]), .form-group select, .form-group textarea { width:100%; min-width:0; }
 .modal .form-row { align-items:end; }
 @media (max-width:768px) {
@@ -555,6 +556,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 <div id="app" style="display:none">
   <nav id="sidebar" aria-label="Principal">
     <span class="marca">FlotaControl</span>
+    <button class="btn primary registrar" onclick="abrirRegistrar()"><svg class="svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar</button>
     <button class="nav-btn active" onclick="showPage('dashboard')" id="nav-dashboard"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Panel general</button>
     <button class="nav-btn" onclick="showPage('historial')" id="nav-historial"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Historial</button>
     <button class="nav-btn" onclick="showPage('buscar')" id="nav-buscar"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4"/></svg>Buscar en taller</button>
@@ -1070,6 +1072,7 @@ const TIPOS = {
   viaje:{n:'Viajes', c:'#23724a', form:'viaje', d:'Destino, km y rutas de Maps'},
   nota:{n:'Notas', c:'#5f6670', form:'historial', d:'Anotación libre con fecha y km'}
 };
+const ANADIR = {itv:'Añadir ITV',seguro:'Añadir seguro',neu:'Añadir neumáticos',taller:'Añadir taller',viaje:'Añadir viaje',nota:'Añadir nota'};
 const disco = (t,s=42) => `<span class="disco" style="background:${TIPOS[t].c};width:${s}px;height:${s}px">${ico(t,Math.round(s/2))}</span>`;
 const sid = x => String(x??'').replace(/[^\w-]/g,'');   // ids dentro de onclick
 const nombreV = v => [v.marca,v.modelo].filter(Boolean).join(' ') || 'Sin nombre';
@@ -1084,7 +1087,6 @@ function silueta(v, color='#7d8894') {
   };
   return `<span class="silueta"><svg viewBox="0 0 240 90" aria-hidden="true">${S[{SUV:'suv',Furgoneta:'van','Camión':'van',Moto:'moto'}[v.tipo]||'car']}</svg></span>`;
 }
-const botonRegistrar = (id='') => `<button class="btn primary registrar" onclick="abrirRegistrar('${sid(id)}')">${ico('mas',18)}Registrar</button>`;
 
 // ── Línea de tiempo única: reúne taller, ITV, seguros, neumáticos, viajes y notas ──
 function eventos(v) {
@@ -1194,7 +1196,7 @@ function renderDashboard() {
     pintarFlota(); return;
   }
   const rec = ordenar(veh.flatMap(eventos).filter(e=>!e.copia&&e.f)).slice(0,5);
-  pg.innerHTML = `<div class="page-header"><h2>Panel general</h2>${botonRegistrar()}</div><div class="content-body">
+  pg.innerHTML = `<div class="page-header"><h2>Panel general</h2></div><div class="content-body">
     <div class="kpis">${kpi(activos.length,activos.length===1?'vehículo activo':'vehículos activos','','solo-pc')}${kpi(venc,venc===1?'vencido':'vencidos',venc?'var(--red)':'')}${kpi(avisos,avisos===1?'aviso próximo':'avisos próximos',avisos?'var(--orange)':'')}${kpi(fmtMoney(gasto),'taller en '+año)}</div>
     <div class="filtros"><div class="filtros chips" style="margin:0">${chip('todos',`Todos (${activos.length})`)}${chip('avisos',`Con avisos (${activos.filter(x=>x.av.length).length})`)}${vendidos.length?chip('vendidos',`Vendidos (${vendidos.length})`):''}</div>
       ${veh.length>4?`<input type="search" id="panel-q" aria-label="Buscar vehículo o matrícula" placeholder="Buscar vehículo o matrícula" value="${esc(panelTexto)}" oninput="panelTexto=this.value;pintarFlota()">`:''}</div>
@@ -1231,7 +1233,7 @@ function renderHistorialGlobal() {
   const L = veh.filter(v=>!f.veh||v.id===f.veh).flatMap(eventos);
   const avisos = veh.filter(v=>!v.vendido&&(!f.veh||v.id===f.veh)).flatMap(v=>calcular(v).av.map(a=>({v,a}))).sort((x,y)=>y.a.nivel-x.a.nivel);
   const T = {ITV:'itv', Seguro:'seguro', 'Neumáticos':'neu', 'Próximo taller':'taller'};
-  pg.innerHTML = `${esMovil()?atras('Vehículos',''):''}<div class="page-header"><h2>Historial</h2>${botonRegistrar(f.veh)}</div><div class="content-body">${esMovil()?`<details class="plegado"><summary>Gasto por vehículo${ico('ir',18)}</summary><div style="padding-bottom:14px">${bloqueGasto(veh.filter(v=>!f.veh||v.id===f.veh))}</div></details>`:''}
+  pg.innerHTML = `${esMovil()?atras('Vehículos',''):''}<div class="page-header"><h2>Historial</h2></div><div class="content-body">${esMovil()?`<details class="plegado"><summary>Gasto por vehículo${ico('ir',18)}</summary><div style="padding-bottom:14px">${bloqueGasto(veh.filter(v=>!f.veh||v.id===f.veh))}</div></details>`:''}
     <div class="filtros">${veh.length>1?`<select aria-label="Vehículo" onchange="filtroGlobal.veh=this.value;filtroGlobal.n=30;renderHistorialGlobal()"><option value="">Toda la flota</option>${veh.map(v=>`<option value="${esc(v.id)}" ${f.veh===v.id?'selected':''}>${esc(nombreV(v))}${v.matricula?' · '+esc(v.matricula):''}</option>`).join('')}</select>`:''}
       <div class="filtros chips" style="margin-bottom:0">${chipsTipo(L,f,'tipoGlobal')}</div></div>
     <div class="cols" style="margin-top:8px"><div class="ancha">${lineaTiempo(L,f,true,'filtroGlobal.n+=30;renderHistorialGlobal()')}</div>
@@ -1242,7 +1244,9 @@ function tipoFicha(k) { filtroFicha.tipo=k; filtroFicha.n=10; pintarHistorialFic
 function pintarHistorialFicha() {
   const v = myVehicles().find(x=>x.id===currentVehicleId), box = document.getElementById('hist-ficha');
   if (!v||!box) return;
-  const L = eventos(v);
+  const L = eventos(v), k = filtroFicha.tipo, anadir = document.getElementById('hist-anadir');
+  // PC: con un filtro puesto, el botón abre directamente ese formulario
+  if (anadir && canEdit(v)) anadir.innerHTML = `<button class="btn" onclick="${k==='todo' ? `abrirRegistrar('${sid(v.id)}')` : `openModal('${TIPOS[k].form}','${sid(v.id)}')`}">${ico('mas',18)}${ANADIR[k]||'Registrar'}</button>`;
   box.innerHTML = (new Set(L.map(e=>e.tipo)).size>1 && !(esMovil()&&apartado!=='todo') ? `<div class="filtros chips">${chipsTipo(L,filtroFicha,'tipoFicha')}</div>` : '') + lineaTiempo(L,filtroFicha,false,'filtroFicha.n+=20;pintarHistorialFicha()');
   pintarAdjuntos();
 }
@@ -1251,6 +1255,7 @@ function pintarHistorialFicha() {
 function abrirRegistrar(vid) {
   const veh = myVehicles().filter(canEdit).sort((a,b)=>!!a.vendido-!!b.vendido);
   if (!vid && paginaActual==='vehiculo') vid = currentVehicleId;
+  if (!vid && paginaActual==='historial') vid = filtroGlobal.veh;
   const sel = veh.some(v=>v.id===vid) ? vid : veh.length===1 ? veh[0].id : '';
   modalType = 'registrar'; editId = null;
   document.getElementById('modal-title').textContent = '¿Qué quieres registrar?';
@@ -1278,11 +1283,11 @@ function renderVehiclePage() {
   const e = estado(v), id = sid(v.id), edit = canEdit(v), s = getSeguros(v)[0]||{};
   const dl = L => `<div class="dl">${L.filter(x=>x[1]).map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')||'<div><span>Sin datos</span></div>'}</div>`;
   const titulo = (t,b='') => `<div class="tit"><h3>${t}</h3>${b}</div>`;
-  pg.innerHTML = `<div class="page-header"><div class="cabecera">${silueta(v,'#1c4fb0')}<div style="min-width:0"><h2>${esc(nombreV(v))}</h2><div class="meta">${v.matricula?`<span class="placa">${esc(v.matricula)}</span>`:''}${e.km?`<b>${fmtKm(e.km)}</b>`:''}<span>${esc(v.tipo||'')}</span></div></div></div>${edit?botonRegistrar(v.id):''}</div>
+  pg.innerHTML = `<div class="page-header"><div class="cabecera">${silueta(v,'#1c4fb0')}<div style="min-width:0"><h2>${esc(nombreV(v))}</h2><div class="meta">${v.matricula?`<span class="placa">${esc(v.matricula)}</span>`:''}${e.km?`<b>${fmtKm(e.km)}</b>`:''}<span>${esc(v.tipo||'')}</span></div></div></div></div>
   <div class="content-body">${v.vendido?`<p style="margin-bottom:14px;color:var(--text2)">Vendido el ${fmtDate(v.fechaVenta)}${v.comprador?' a '+esc(v.comprador):''}${v.kmVenta?', con '+fmtKm(v.kmVenta):''}</p>`:''}
   ${!isOwner(v)?`<p style="margin-bottom:14px;color:var(--text2)">Compartido contigo: ${edit?'puedes editar':'solo lectura'}</p>`:''}
   ${v.vendido?'':`<div class="fichas">${[...e.filas].sort((a,b)=>b.nivel-a.nivel).map(f=>`<div class="f${f.nivel}">${f.nombre}<b>${f.a}</b>${f.b||''}</div>`).join('')}</div>`}
-  <div class="cols"><section class="ancha">${titulo('Historial')}<div id="hist-ficha"></div></section>
+  <div class="cols"><section class="ancha"><div class="tit tit-hist"><h3>Historial</h3><span id="hist-anadir"></span></div><div id="hist-ficha"></div></section>
   <div class="estrecha">
     <section>${titulo('Datos', edit?`<button class="btn small" onclick="openModal('vehiculo','${id}','${id}')">Editar</button>`:'')}${dl([['Motor',v.motor],['Potencia',v.potencia&&v.potencia+' CV'],['Uso medio',e.kmAnio],['Revisar cada',v.revisionKm&&fmtKm(v.revisionKm)],['Presión delantera',v.presionDel&&v.presionDel+' bar'],['Presión trasera',v.presionTras&&v.presionTras+' bar'],['Seguro',s.compania],['Póliza',s.poliza]])}
       ${!v.vendido&&edit?`<button class="btn small" style="margin-top:8px" onclick="openModal('venta','${id}')">Registrar venta</button>`:''}</section>
@@ -1313,7 +1318,7 @@ function fichaMovil(pg, v) {
     if (t) {
       filtroFicha.tipo = k;
       c = (f?`<div class="estado-apto f${f.nivel}">${k==='taller'?'Próxima revisión':k==='neu'?'El más gastado':'Vencimiento'}<b>${f.a}</b>${f.b||''}</div>`:'')
-        + (edit?`<button class="btn primary anadir" onclick="openModal('${t.form}','${id}')">${ico('mas',18)}${{itv:'Añadir ITV',seguro:'Añadir seguro',neu:'Añadir neumáticos',taller:'Añadir taller',viaje:'Añadir viaje',nota:'Añadir nota'}[k]}</button>`:'')
+        + (edit?`<button class="btn primary anadir" onclick="openModal('${t.form}','${id}')">${ico('mas',18)}${ANADIR[k]}</button>`:'')
         + (k==='neu'&&!v.vendido?`<div style="margin:10px 0 20px">${neumaticosMontados(v,e.km)}</div>`:'')
         + '<div id="hist-ficha"></div>';
     } else if (k==='todo') { filtroFicha.tipo = 'todo'; c = '<div id="hist-ficha"></div>'; }
