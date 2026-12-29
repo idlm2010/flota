@@ -426,6 +426,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 .neu-igual { background:var(--bg3); border-radius:12px; padding:12px 14px; } .reg .neu-igual .btn { width:auto; min-height:44px; margin-top:10px; padding:0 14px; border-radius:8px; font-weight:500; }
 .sub-item input { min-width:0; min-height:44px; padding:8px 10px; background:var(--bg3); border:1px solid var(--border2); border-radius:8px; color:var(--text); font:inherit; font-size:16px; } .sub-item .del-btn { min-height:44px; } .add-sub-btn { min-height:44px; font:inherit; font-size:14px; }
 .antes { font-size:13px; color:var(--orange); }
+.rc-pie { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:0 20px 16px; }
 </style>
 </head>
 <body>
@@ -947,6 +948,8 @@ window.addEventListener('popstate', () => {
 });
 
 function showPage(p) {
+  const main = document.getElementById('main'), alto = p==='buscar'&&paginaActual==='buscar' ? main.scrollTop : 0;
+  if (p==='buscar'&&paginaActual!=='buscar') buscarTexto = '';
   document.querySelectorAll('[id^="page-"]').forEach(el => el.style.display = 'none');
   document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
   const nb = document.getElementById('nav-'+p);
@@ -959,7 +962,7 @@ function showPage(p) {
   if (p==='dashboard') renderDashboard();
   else if (p==='historial') renderHistorialGlobal();
   else if (p==='vehiculo') renderVehiclePage();
-  else if (p==='buscar') renderBuscar();
+  else if (p==='buscar') { renderBuscar(); main.scrollTop = alto; }
 }
 
 // ================================================================
@@ -1005,7 +1008,7 @@ function estado(v) {
   }
 
   const neu = Object.entries(montados(v)).filter(([r,n])=>r!=='R'&&n.kmEsperados&&kmCalc).map(([r,n])=>(
-    {n:RUEDA[r], pct:Math.max(0,Math.round((kmCalc-n.km)/n.kmEsperados*100)), falta:Number(n.km)+Number(n.kmEsperados)-kmCalc})).sort((a,b)=>b.pct-a.pct)[0];
+    {n:esMoto(v)?posNombre(n.pos,v).toLowerCase():RUEDA[r], pct:Math.max(0,Math.round((kmCalc-n.km)/n.kmEsperados*100)), falta:Number(n.km)+Number(n.kmEsperados)-kmCalc})).sort((a,b)=>b.pct-a.pct)[0];
   if (neu) filas.push({nombre:'Neumáticos', nivel:neu.pct>=90?2:neu.pct>=70?1:0, pct:neu.pct, a:neu.pct+' % usado', b:neu.falta>0?'quedan '+fmtKm(neu.falta):'cambiar ('+neu.n+')',
     valor: neu.falta>0 ? neu.pct+' % usados, quedan '+fmtKm(neu.falta) : 'Cambio necesario ('+neu.n+')',
     aviso: neu.falta>0 ? 'Neumáticos al '+neu.pct+' %' : 'Cambiar neumáticos'});
@@ -1058,8 +1061,8 @@ const botonRegistrar = (id='') => `<button class="btn primary registrar" onclick
 function eventos(v) {
   const L = [], add = (tipo,x,o) => L.push({tipo, v, id:x.id, f:x.fecha||'', imp:Number(x.importe)||0, det:[], ...o});
   const u = (...p) => p.filter(Boolean).join(', ');
-  (v.talleres||[]).forEach(t => add('taller',t,{t:t.descripcion||t.taller||'Taller', s:u(t.descripcion&&t.taller, t.km&&fmtKm(t.km)),
-    det:[['Taller',t.taller],['Kilómetros',t.km&&fmtKm(t.km)],['Total factura',t.importe&&fmtMoney(t.importe)]], items:t.items||[], col:'talleres'}));
+  (v.talleres||[]).forEach(t => add('taller',t,{t:textoMoto(t.descripcion,v)||t.taller||'Taller', s:u(t.descripcion&&t.taller, t.km&&fmtKm(t.km)),
+    det:[['Taller',t.taller],['Kilómetros',t.km&&fmtKm(t.km)],['Total factura',t.importe&&fmtMoney(t.importe)]], items:(t.items||[]).map(i=>itemMoto(i,v)), col:'talleres'}));
   (v.itvs||[]).forEach(i => add('itv',i,{t:'ITV', s:u(i.lugar, i.km&&fmtKm(i.km)),
     det:[['Vencimiento',i.vencimiento&&fmtDate(i.vencimiento)],['Estación',i.lugar],['Kilómetros',i.km&&fmtKm(i.km)],['Importe',i.importe&&fmtMoney(i.importe)]], nota:i.observaciones, col:'itvs'}));
   const segs = getSeguros(v);
@@ -1075,9 +1078,9 @@ function eventos(v) {
     const ruedas = POS[n.pos]?.[1]||[];
     const sig = neus.slice(0,neus.indexOf(n)).reverse().find(x=>(POS[x.pos]?.[1]||[]).some(r=>ruedas.includes(r)));
     // si se copió a Taller, en "Todo" basta con la entrada de Taller
-    const copia = (v.talleres||[]).some(t=>n.tallerId ? t.id===n.tallerId : t.fecha===n.fecha && n.descripcion && (t.descripcion||'').startsWith('Neumáticos (') && t.descripcion.endsWith(n.descripcion));
-    add('neu',n,{t:n.descripcion||'Neumáticos', s:u(POS[n.pos]?.[0], n.km&&fmtKm(n.km)), copia,
-      det:[['Posición',POS[n.pos]?.[0]],['Montados a los',n.km&&fmtKm(n.km)],['Lugar',n.lugar],['Duración esperada',n.kmEsperados&&fmtKm(n.kmEsperados)],['Duraron',sig&&n.pos!=='rep'&&fmtKm(sig.km-n.km)],['Importe',n.importe&&fmtMoney(n.importe)]]});
+    const copia = (v.talleres||[]).some(t=>n.tallerId ? t.id===n.tallerId : t.fecha===n.fecha && n.descripcion && /^Neumáticos? \(/.test(t.descripcion||'') && t.descripcion.endsWith(n.descripcion));
+    add('neu',n,{t:n.descripcion||(esMoto(v)?'Neumático':'Neumáticos'), s:u(posNombre(n.pos,v), n.km&&fmtKm(n.km)), copia,
+      det:[['Posición',posNombre(n.pos,v)],[esMoto(v)?'Montado a los':'Montados a los',n.km&&fmtKm(n.km)],['Lugar',n.lugar],['Duración esperada',n.kmEsperados&&fmtKm(n.kmEsperados)],[esMoto(v)?'Duró':'Duraron',sig&&n.pos!=='rep'&&fmtKm(sig.km-n.km)],['Importe',n.importe&&fmtMoney(n.importe)]]});
   });
   (v.viajes||[]).forEach(j => add('viaje',j,{imp:0, t:'Viaje a '+(j.destino||'—'), s:j.km?fmtKm(j.km)+' recorridos':j.descripcion||'',
     det:[['Kilómetros a la salida',j.kmSalida&&fmtKm(j.kmSalida)],['Recorridos',j.km&&fmtKm(j.km)],['Descripción',j.descripcion]], nota:j.notas, urls:(j.urls||[]).filter(x=>/^https?:\/\//i.test(x)), col:'viajes'}));
@@ -1252,7 +1255,7 @@ function neumaticosMontados(v, km) {
   const m = montados(v), L = getNeus(v).filter(n=>Object.values(m).includes(n));
   if (!L.length) return '';
   return `<section><div class="tit"><h3>Neumáticos montados</h3></div><div class="gasto">${L.map(n => {
-    const donde = POS[n.pos][1].filter(r=>m[r]===n).map(r=>RUEDA[r]).join(', ');
+    const donde = esMoto(v) ? posNombre(n.pos,v) : POS[n.pos][1].filter(r=>m[r]===n).map(r=>RUEDA[r]).join(', ');
     const pct = n.pos!=='rep'&&km&&n.kmEsperados ? Math.max(0,Math.round((km-n.km)/n.kmEsperados*100)) : null, k = pct>=90?2:pct>=70?1:0;
     return `<div><span><span>${donde}</span>${pct===null?'':`<b style="color:${k?COLOR[k]:'inherit'}">${pct} %</b>`}</span><small style="font-size:13px;color:var(--text3)">${esc(n.descripcion||'Sin descripción')}${pct===null?'':', '+fmtKm(Math.max(0,km-n.km))+' de '+fmtKm(n.kmEsperados)}</small>${pct===null?'':`<span class="barra"><i style="width:${Math.min(100,pct)}%;background:${['#4d7fd6','#d98a12','#c8351c'][k]}"></i></span>`}</div>`; }).join('')}</div></section>`;
 }
@@ -1294,6 +1297,13 @@ const POS = {del2:['2 delanteros',['DI','DD']], delD:['Delantero derecho',['DD']
   tras2:['2 traseros',['TI','TD']], trasI:['Trasero izquierdo',['TI']], trasD:['Trasero derecho',['TD']], rep:['Repuesto',['R']]};
 const RUEDA = {DI:'Del. izq.',DD:'Del. der.',TI:'Tras. izq.',TD:'Tras. der.',R:'Repuesto'};
 
+const esMoto = v => v?.tipo==='Moto';
+const posNombre = (pos,v) => esMoto(v) ? ({del2:'Delantero',delD:'Delantero',delI:'Delantero',tras2:'Trasero',trasI:'Trasero',trasD:'Trasero'}[pos] || POS[pos]?.[0]) : POS[pos]?.[0];
+// Copias antiguas en Taller: "Neumáticos (2 traseros): …" con cantidad 2
+const COPIA_MOTO = /^Neumáticos \(2 (delantero|trasero)s\)/;
+const textoMoto = (t,v) => esMoto(v) ? String(t||'').replace(COPIA_MOTO,'Neumático ($1)') : t;
+const itemMoto = (i,v) => esMoto(v) && COPIA_MOTO.test(i.concepto||'') ? {...i, concepto:textoMoto(i.concepto,v), cantidad:Number(i.cantidad)===2?1:i.cantidad} : i;
+
 // Si el vehículo aún no tiene historial, convierte los datos antiguos
 function getNeus(v) {
   const list = v.neumaticos && v.neumaticos.length ? v.neumaticos
@@ -1321,7 +1331,7 @@ function deleteNeu(vehicleId, id) {
 // ── De una factura de taller a Neumáticos ──
 let neuOrigen = null;  // {tallerId, vistos, cuatro, previo} mientras se pasa una factura
 const esNeu = t => /neum[aá]tic|rueda/i.test(String(t||'').normalize('NFC'));
-const resumenNeu = n => [POS[n.pos]?.[0], n.descripcion, n.fecha&&fmtDate(n.fecha), n.km&&fmtKm(n.km)].filter(Boolean).join(', ');
+const resumenNeu = (n,v) => [posNombre(n.pos,v), n.descripcion, n.fecha&&fmtDate(n.fecha), n.km&&fmtKm(n.km)].filter(Boolean).join(', ');
 
 // Conceptos de la factura abierta que hablan de neumáticos; si no hay, la descripción
 function lineasNeu() {
@@ -1355,7 +1365,7 @@ async function pasarANeumaticos(i) {
   const t = l.texto.toLowerCase();
   const cuatro = !moto && (n===4 || (/delanter/.test(t)&&/traser/.test(t)));
   const d = {pos: cuatro ? '' : posicionDe(l.texto,n,moto), fecha:val('t-fecha'), lugar:val('t-taller').trim(), km:val('t-km'),
-    descripcion:l.texto.replace(/^Neumáticos \([^)]*\): /,''), importe: cuatro&&l.importe ? String(Math.round(Number(l.importe)*50)/100) : l.importe||''};
+    descripcion:l.texto.replace(/^Neumáticos? \([^)]*\): /,''), importe: cuatro&&l.importe ? String(Math.round(Number(l.importe)*50)/100) : l.importe||''};
   const id = editId;
   document.querySelectorAll('#paso-neu button').forEach(b=>b.disabled=true);
   await saveModal();                                   // primero se guarda la factura
@@ -1371,7 +1381,7 @@ function confirmarNeu(v, d, cuatro, iguales) {
   document.getElementById('modal-save-btn').style.display = 'none';
   const body = document.getElementById('modal-body'), vistos = iguales.map(n=>n.id);
   body.innerHTML = `<p style="margin-bottom:14px">${iguales.length>1?'Estas anotaciones coinciden':'Esta anotación coincide'} con la factura en la fecha o en los km. La factura ya está guardada. ¿Qué quieres hacer?</p>
-    <div class="reg">${iguales.map(n=>`<div class="neu-igual"><b>${esc(n.descripcion||'Sin descripción')}</b><small>${esc([POS[n.pos]?.[0], n.fecha&&fmtDate(n.fecha), n.km&&fmtKm(n.km), n.lugar, n.importe&&fmtMoney(n.importe)].filter(Boolean).join(' · '))}</small><button type="button" class="btn" data-act>Actualizar esta anotación</button></div>`).join('')}</div>
+    <div class="reg">${iguales.map(n=>`<div class="neu-igual"><b>${esc(n.descripcion||'Sin descripción')}</b><small>${esc([posNombre(n.pos,v), n.fecha&&fmtDate(n.fecha), n.km&&fmtKm(n.km), n.lugar, n.importe&&fmtMoney(n.importe)].filter(Boolean).join(' · '))}</small><button type="button" class="btn" data-act>Actualizar esta anotación</button></div>`).join('')}</div>
     <hr class="form-sep"><button type="button" class="btn" data-otra>${ico('mas',18)}Añadir otra anotación</button>`;
   body.querySelectorAll('[data-act]').forEach((b,i) => b.onclick = () => abrirNeuDesdeTaller(v, d, false, iguales[i], vistos));
   body.querySelector('[data-otra]').onclick = () => abrirNeuDesdeTaller(v, d, cuatro, null, vistos);
@@ -1395,7 +1405,7 @@ function buildNeuForm(e, v, nuevo, o) {
   const CLAVE = {'n-fecha':'fecha','n-lugar':'lugar','n-km':'km','n-desc':'descripcion','n-importe':'importe'};
   const campo = (id,label,tipo,valor,ph='') => `<div class="form-group"><label>${label}</label><input id="${id}" type="${tipo}" value="${esc(valor||'')}" placeholder="${ph}">${CLAVE[id]?antes(CLAVE[id]):''}</div>`;
   return (o?`<p style="margin-bottom:14px;color:var(--text2)">La factura de taller ya está guardada. ${o.previo?'Revisa los cambios':'Completa lo que falta'} y pulsa Guardar.</p>`:'') + `<div class="form-row cols-2">
-    <div class="form-group"><label>Posición</label><select id="n-pos" ${o?.cuatro?'disabled':''}>${e.pos?'':'<option value="">Elige la posición</option>'}${ops.map(([k,[t]])=>`<option value="${k}" ${e.pos===k?'selected':''}>${moto&&k==='del2'?'Delantero':moto&&k==='tras2'?'Trasero':t}</option>`).join('')}</select></div>
+    <div class="form-group"><label>Posición</label><select id="n-pos" ${o?.cuatro?'disabled':''}>${e.pos?'':'<option value="">Elige la posición</option>'}${ops.map(([k,[t]])=>`<option value="${k}" ${e.pos===k?'selected':''}>${posNombre(k,v)||t}</option>`).join('')}</select></div>
     ${campo('n-fecha','Fecha de compra','date',nuevo&&!o?today():e.fecha)}</div>
   <div class="form-row cols-2">${campo('n-lugar','Lugar de compra','text',e.lugar)}${campo('n-km','KM al comprar','number',e.km)}</div>
   <div class="form-row">${campo('n-desc','Neumático (marca, modelo, medidas)','text',e.descripcion,'Michelin Primacy 4 205/55 R16')}</div>
@@ -1462,6 +1472,8 @@ async function revokeShare(vehicleId, userId) {
 // BUSCAR
 // ================================================================
 const buscarSel = new Set();  // vehículos marcados; vacío = todos
+let buscarTexto = '';
+const sinTildes = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
 function pintarFiltro() {
   const veh = myVehicles(), box = document.getElementById('search-filter');
@@ -1482,30 +1494,36 @@ function marcarBusqueda(id) {
 function renderBuscar() {
   const pg = document.getElementById('page-buscar');
   pg.innerHTML = `<div class="page-header"><div><h2>Buscar en taller</h2>
-    <div class="subtitle">Localiza conceptos en el detalle de facturas</div></div></div>
+    <div class="subtitle">Localiza conceptos y descripciones de facturas</div></div></div>
   <div class="content-body">
     <div id="search-filter" role="group" aria-label="Vehículos en los que buscar"></div>
-    <input type="text" id="search-input" placeholder="Ej: batería, aceite, frenos, correa…"
+    <input type="search" id="search-input" aria-label="Buscar en taller" value="${esc(buscarTexto)}" placeholder="Ej: batería, aceite, frenos, correa…"
       oninput="doSearch()" style="width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'Inter';font-size:14px;margin-bottom:20px">
     <div id="search-results"><div class="empty"><p>Escribe para buscar</p></div></div>
   </div>`;
   pintarFiltro();
+  if (buscarTexto) doSearch();
 }
 
 function doSearch() {
-  const q = (document.getElementById('search-input')?.value||'').toLowerCase().trim();
+  buscarTexto = document.getElementById('search-input')?.value||'';
+  const q = buscarTexto.trim(), busco = sinTildes(q);
   const res = document.getElementById('search-results');
   if (!q) { res.innerHTML = `<div class="empty"><p>Escribe para buscar</p></div>`; return; }
   const found = [];
   myVehicles().filter(v => !buscarSel.size || buscarSel.has(v.id)).forEach(v => {
     (v.talleres||[]).forEach(t => {
-      (t.items||[]).forEach(it => {
-        if ((it.concepto||'').toLowerCase().includes(q)) found.push({v,t,it});
-      });
+      const items = (t.items||[]).map(i=>itemMoto(i,v)).filter(i => sinTildes(i.concepto).includes(busco));
+      items.forEach(it => found.push({v,t,it}));
+      // la descripción solo cuenta si ningún concepto coincide, para no repetir la factura
+      const desc = textoMoto(t.descripcion,v);
+      if (!items.length && sinTildes(desc).includes(busco)) found.push({v,t,it:{concepto:desc}, soloDesc:true});
     });
   });
   if (!found.length) { res.innerHTML = `<div class="empty"><p>Sin resultados para "<strong>${esc(q)}</strong>"${buscarSel.size?' en los vehículos marcados':''}</p></div>`; return; }
-  res.innerHTML = found.map(({v,t,it}) => `
+  res.innerHTML = found.map(({v,t,it,soloDesc}) => {
+    const anotados = getNeus(v).filter(n=>n.tallerId===t.id).length;
+    return `
     <div class="result-card">
       <div class="rc-header">
         <span class="rc-concept">${esc(it.concepto)}</span>
@@ -1516,11 +1534,12 @@ function doSearch() {
         <div class="info-item"><div class="lbl">Fecha</div><div class="val">${fmtDate(t.fecha)}</div></div>
         <div class="info-item"><div class="lbl">Taller</div><div class="val">${esc(fmt(t.taller))}</div></div>
         <div class="info-item"><div class="lbl">KM entonces</div><div class="val">${fmtKm(t.km)}</div></div>
-        <div class="info-item"><div class="lbl">Precio concepto</div><div class="val" style="color:var(--accent)">${fmtMoney(it.importe)}</div></div>
+        ${soloDesc?'':`<div class="info-item"><div class="lbl">Precio concepto</div><div class="val" style="color:var(--accent)">${fmtMoney(it.importe||null)}</div></div>`}
         <div class="info-item"><div class="lbl">Factura total</div><div class="val" style="color:var(--accent)">${fmtMoney(t.importe)}</div></div>
-        <div class="info-item"><div class="lbl">Cantidad</div><div class="val">${fmt(it.cantidad)}</div></div>
+        <div class="info-item"><div class="lbl">${soloDesc?"Encontrado en":"Cantidad"}</div><div class="val">${soloDesc?"Descripción":esc(fmt(it.cantidad))}</div></div>
       </div>
-    </div>`).join('');
+      ${canEdit(v)||anotados?`<div class="rc-pie">${canEdit(v)?`<button class="btn" onclick="openModal('taller','${sid(v.id)}','${sid(t.id)}')">Editar factura</button>`:''}${anotados?`<span class="badge ok">${anotados} en Neumáticos</span>`:''}</div>`:''}
+    </div>`; }).join('');
 }
 
 // ================================================================
@@ -1565,8 +1584,8 @@ function openModal(type, vehicleId, itemId) {
   } else if (type==='taller') {
     title.textContent = editId?'Editar entrada taller':'Nueva entrada taller';
     const et = editId ? (v?.talleres||[]).find(x=>x.id===editId) : {};
-    subItems = (et?.items||[]).map(i=>({...i}));
-    body.innerHTML = buildTallerForm(et||{});
+    subItems = (et?.items||[]).map(i=>({...itemMoto(i,v)}));
+    body.innerHTML = buildTallerForm({...et, descripcion:textoMoto(et?.descripcion,v)});
     renderSubItems();
   } else if (type==='itv') {
     title.textContent = editId?'Editar ITV':'Nueva ITV';
@@ -1660,14 +1679,14 @@ async function saveModal() {
     if (neuOrigen) {
       // por si al completar el formulario ha pasado a coincidir con otra anotación
       const otros = [...new Set(nuevos.flatMap(n=>neuParecidos(v,n)))].filter(n=>n.id!==editId&&!neuOrigen.vistos.includes(n.id));
-      if (otros.length && !confirm('Ya hay una anotación parecida en Neumáticos:\n'+otros.map(resumenNeu).join('\n')+'\n\n¿Guardar de todas formas?')) return;
+      if (otros.length && !confirm('Ya hay una anotación parecida en Neumáticos:\n'+otros.map(n=>resumenNeu(n,v)).join('\n')+'\n\n¿Guardar de todas formas?')) return;
       nuevos.forEach(n=>n.tallerId=neuOrigen.tallerId);
     }
     setNeus(v, editId ? list.map(x=>x.id===editId?{...x,...obj}:x) : [...list,...nuevos]);
     if (document.getElementById('n-taller')?.checked) {
-      const texto='Neumáticos ('+POS[obj.pos][0].toLowerCase()+'): '+obj.descripcion;
+      const texto=(esMoto(v)?'Neumático (':'Neumáticos (')+posNombre(obj.pos,v).toLowerCase()+'): '+obj.descripcion;
       (v.talleres=v.talleres||[]).push({id:uid(),fecha:obj.fecha,taller:obj.lugar,km:obj.km,importe:obj.importe,descripcion:texto,
-        items:[{id:uid(),concepto:texto,cantidad:POS[obj.pos][1].length,importe:obj.importe}]});
+        items:[{id:uid(),concepto:texto,cantidad:esMoto(v)?1:POS[obj.pos][1].length,importe:obj.importe}]});
     }
   } else if (modalType==='taller' && v) {
     if (!v.talleres) v.talleres=[];
@@ -1695,6 +1714,7 @@ async function saveModal() {
     return;
   }
 
+  const aBuscar = paginaActual==='buscar' && ['taller','neu'].includes(modalType) && (editId || neuOrigen);
   const boton = document.getElementById('modal-save-btn');
   boton.disabled = true;
   const ok = await saveDB();
@@ -1702,6 +1722,7 @@ async function saveModal() {
   if (!ok) { currentVehicleId = anterior; renderAll(); showPage(paginaActual); return; }  // el formulario sigue abierto
   closeModal();
   renderAll();
+  if (aBuscar) { showPage('buscar'); setMobNav('buscar'); return; }  // seguir donde estaba
   showPage('vehiculo'); setMobNav('vehiculos');
 }
 
