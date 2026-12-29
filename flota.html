@@ -436,8 +436,12 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 .uso-t { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums; } .uso-t th, .uso-t td { padding:11px 10px; text-align:right; vertical-align:top; font-weight:400; border-bottom:1px solid var(--border); } .uso-t th:first-child { text-align:left; padding-left:0; }
 .uso-t thead th { font-size:13px; font-weight:600; color:var(--text2); } .uso-t small { display:block; font-size:13px; color:var(--text3); white-space:nowrap; } .uso-t .total > * { font-weight:700; border-bottom:0; }
 .uso-det { display:none; }
+.uso-atras .atras { display:inline-flex; align-items:center; gap:4px; min-height:44px; margin:14px 0 -14px 26px; padding:0 8px 0 2px; background:none; border:0; color:var(--accent); font:600 15px 'Inter',sans-serif; cursor:pointer; } .uso-atras .atras .svg { transform:rotate(180deg); }
+.uso-fila { cursor:pointer; } .uso-fila:hover > * { background:var(--bg3); } .uso-fila button { background:none; border:0; padding:0; color:var(--accent); font:600 15px 'Inter',sans-serif; cursor:pointer; text-align:left; } .uso-fila button:hover { text-decoration:underline; }
 @media (min-width:769px) { #ud-uso { display:none !important; } .uso .plegado > summary { display:none; } }
 @media (max-width:768px) {
+  .uso-atras .atras { margin:6px 0 0 8px; }
+  .uso-kpi .uso-fecha { font-size:19px; line-height:30px; }
   .uso-kpi { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:18px; } .uso-kpi b { font-size:24px; }
   .uso section { margin-bottom:0; } .uso .plegado > div { padding-bottom:14px; } .uso .solo-ancho { display:none; } .uso-det { display:block; }
   .uso-t { font-size:14px; } .uso-t th, .uso-t td { padding:10px 4px; }
@@ -563,7 +567,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
     <div class="user-dropdown" id="user-dropdown">
       <div class="ud-item" onclick="openModal('perfil');closeUserMenu()">✎ &nbsp;Mi perfil</div>
       <div class="ud-item" id="ud-admin" style="display:none" onclick="openModal('admin');closeUserMenu()">⚙ &nbsp;Administración</div>
-      <div class="ud-item" id="ud-uso" style="display:none" onclick="showPage('estadisticas');setMobNav('estadisticas');closeUserMenu()">▤ &nbsp;Estadísticas</div>
+      <div class="ud-item" id="ud-uso" style="display:none" onclick="abrirUso('',true);closeUserMenu()">▤ &nbsp;Estadísticas</div>
       <div class="ud-item ud-sep danger" onclick="doLogout()">↩ &nbsp;Cerrar sesión</div>
     </div>
   </div>
@@ -576,7 +580,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
     <button class="nav-btn active" onclick="showPage('dashboard')" id="nav-dashboard"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Panel general</button>
     <button class="nav-btn" onclick="showPage('historial')" id="nav-historial"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Historial</button>
     <button class="nav-btn" onclick="showPage('buscar')" id="nav-buscar"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4"/></svg>Buscar en taller</button>
-    <button class="nav-btn" onclick="showPage('estadisticas')" id="nav-estadisticas" style="display:none"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>Estadísticas</button>
+    <button class="nav-btn" onclick="abrirUso('',true)" id="nav-estadisticas" style="display:none"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>Estadísticas</button>
     <div class="label">Mis vehículos</div>
     <div id="vehicle-list"></div>
     <button class="nav-btn" style="color:var(--accent)" onclick="openModal('vehiculo')"><svg class="svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir vehículo</button>
@@ -980,7 +984,7 @@ let apartado = '';   // móvil: apartado abierto de la ficha
 const esMovil = () => matchMedia('(max-width:768px)').matches;
 matchMedia('(max-width:768px)').addEventListener('change', () => { if (currentUser && !document.getElementById('modal-overlay').classList.contains('open')) showPage(paginaActual); });
 function anotarRuta(p) {
-  const h = p==='vehiculo' && currentVehicleId ? '#vehiculo-'+currentVehicleId+(apartado&&esMovil()?'.'+apartado:'') : ['buscar','historial','estadisticas'].includes(p) ? '#'+p : '';
+  const h = p==='vehiculo' && currentVehicleId ? '#vehiculo-'+currentVehicleId+(apartado&&esMovil()?'.'+apartado:'') : ['buscar','historial','estadisticas'].includes(p) ? '#'+p+(p==='estadisticas'&&usoUsuario?'.'+usoUsuario:'') : '';
   if (currentUser && location.hash!==h) history.pushState({de:location.hash}, '', h || location.pathname+location.search);
 }
 function irARuta() {
@@ -988,7 +992,8 @@ function irARuta() {
   const existe = id && myVehicles().some(v=>v.id===id);
   currentVehicleId = existe ? id : null;
   apartado = existe && APARTADOS[location.hash.split('.')[1]] ? location.hash.split('.')[1] : '';
-  const p = existe ? 'vehiculo' : ['#buscar','#historial','#estadisticas'].includes(location.hash) ? location.hash.slice(1) : 'dashboard';
+  usoUsuario = location.hash.startsWith('#estadisticas.') ? sid(location.hash.slice(14)) : '';
+  const p = existe ? 'vehiculo' : ['#buscar','#historial','#estadisticas'].includes(location.hash.split('.')[0]) ? location.hash.split('.')[0].slice(1) : 'dashboard';
   renderAll(); showPage(p); setMobNav(p==='vehiculo'?'vehiculos':p);
 }
 window.addEventListener('popstate', () => {
@@ -1326,7 +1331,7 @@ function abrirApartado(k) { apartado = k; showPage('vehiculo'); document.getElem
 // Vuelve al nivel superior; usa el historial del navegador si se venía de ahí
 function volverA(hash) {
   if (history.state && history.state.de===hash) return history.back();
-  if (hash) abrirApartado(''); else { showPage('dashboard'); setMobNav('dashboard'); }
+  if (hash==='#estadisticas') abrirUso(''); else if (hash) abrirApartado(''); else { showPage('dashboard'); setMobNav('dashboard'); }
 }
 const atras = (texto, hash) => `<button type="button" class="atras" onclick="volverA('${hash}')">${ico('ir',20)}${esc(texto)}</button>`;
 function fichaMovil(pg, v) {
@@ -2680,26 +2685,37 @@ async function enviarUso() {
   } catch(e) { console.warn('Estadísticas sin enviar:', e.message); }   // nunca molesta al usuario
 }
 
-let usoDatos = null, usoMedia = false;
+let usoDatos = null, usoMedia = false, usoUsuario = '', usoHora = 0, usoScroll = null;   // usoUsuario: '' = todos
+function abrirUso(id, recargar) {
+  const main = document.getElementById('main');
+  if (recargar) { usoHora = 0; usoScroll = null; }
+  else if (id) usoScroll = main.scrollTop;   // para volver al mismo punto de la lista
+  usoUsuario = id; showPage('estadisticas'); setMobNav('estadisticas');
+  if (id || recargar) main.scrollTop = 0;
+}
 async function renderEstadisticas() {
-  const pg = document.getElementById('page-estadisticas'), cab = (esMovil()?atras('Vehículos',''):'')+'<div class="page-header"><h2>Estadísticas</h2></div>';
+  const pg = document.getElementById('page-estadisticas'), uno = DB.users.find(u=>u.uid && sid(u.id)===usoUsuario);
+  if (!uno) usoUsuario = '';
+  const cab = uno ? `<div class="uso-atras">${atras('Estadísticas','#estadisticas')}</div><div class="page-header"><div><h2>${esc(uno.nombre||uno.username)}</h2><p style="color:var(--text3);margin-top:4px">Estadísticas del usuario</p></div></div>` : (esMovil()?atras('Vehículos',''):'')+'<div class="page-header"><h2>Estadísticas</h2></div>';
+  if (usoDatos && Date.now()-usoHora < 60000) return pintarEstadisticas(cab, uno);
   pg.innerHTML = cab+'<div class="content-body"><p style="color:var(--text3)">Cargando estadísticas…</p></div>';
   try {
     await enviarUso();
     const [stats, logs] = await Promise.all([dbFetch('/stats.json'), dbFetch('/logs.json')]);
     usoDatos = {stats:stats||{}, logs:Object.values(logs||{}).filter(l=>l&&l.ts)};
+    usoHora = Date.now();
   } catch(e) {
     if (paginaActual==='estadisticas') pg.innerHTML = cab+`<div class="content-body"><p>${/40[13]/.test(e.message)?'No hay permiso para leer las estadísticas. Falta publicar las reglas nuevas en Firebase.':'No se han podido cargar las estadísticas. Revisa la conexión.'}</p><button class="btn" style="margin-top:14px" onclick="renderEstadisticas()">Reintentar</button></div>`;
     return;
   }
-  if (paginaActual==='estadisticas') pintarEstadisticas(cab);
+  if (paginaActual==='estadisticas') pintarEstadisticas(cab, uno);
 }
 function cambiarMedia(m) { usoMedia = m; document.getElementById('uso-tipos').innerHTML = tablaTipos(); }
 const nEs = (n,dec=0) => dec ? Number(n).toLocaleString('es-ES',{minimumFractionDigits:dec,maximumFractionDigits:dec}) : miles(Math.round(n));
 const eurosUso = n => nEs(n)+' €';
 function sumaTipos() {
   const T = {}, suma = (d,t) => Object.entries(t).forEach(([k,x]) => { if (k==='n') d.n = (d.n||0)+x; else { const y = d[k] ||= {n:0,e:0}; y.n += x.n||0; y.e += x.e||0; } });
-  Object.values(usoDatos.stats).forEach(s => Object.entries(s.tipos||{}).forEach(([k,t]) => suma(T[k] ||= {n:0}, t)));
+  Object.entries(usoDatos.stats).filter(([k])=>!usoUsuario||sid(k)===usoUsuario).map(x=>x[1]).forEach(s => Object.entries(s.tipos||{}).forEach(([k,t]) => suma(T[k] ||= {n:0}, t)));
   const L = Object.entries(T).sort((a,b)=>b[1].n-a[1].n), total = {n:0};
   L.forEach(([,t]) => suma(total,t));
   return [...L, ['Total', total]];
@@ -2714,28 +2730,31 @@ function tablaTipos() {
     <div class="uso-det">${L.map(([n,t])=>`<details><summary><span><b>${esc(n)}</b><small>${t.n} vehículo${t.n===1?'':'s'}</small></span>${ico('ir',18)}</summary><div class="dl">${C.map(([k,x])=>`<div><span>${x.n}</span><b>${num(t,k)}${dinero(k)?' · '+eur(t,k):''}</b></div>`).join('')}</div></details>`).join('')}</div>
     <p class="nota">Son todos los registros guardados, sin límite de fecha. Los neumáticos copiados a Taller aparecen en las dos columnas: no sumes sus importes.</p>`;
 }
-function pintarEstadisticas(cab) {
-  const {stats, logs} = usoDatos, U = DB.users.filter(u=>u.uid), S = U.map(u=>stats[u.id]).filter(Boolean), sinDatos = U.filter(u=>!stats[u.id]);
-  usoDatos.stats = Object.fromEntries(U.filter(u=>stats[u.id]).map(u=>[u.id,stats[u.id]]));
+function pintarEstadisticas(cab, uno) {
+  if ((uno?sid(uno.id):'')!==usoUsuario) return;   // se pidió otra pantalla mientras cargaba
+  const {stats, logs} = usoDatos, todos = DB.users.filter(u=>u.uid), U = uno ? [uno] : todos, S = U.map(u=>stats[u.id]).filter(Boolean), sinDatos = U.filter(u=>!stats[u.id]);
+  usoDatos.stats = Object.fromEntries(todos.filter(u=>stats[u.id]).map(u=>[u.id,stats[u.id]]));
   const tot = k => S.reduce((s,x)=>s+(x[k]||0),0), veh = tot('veh'), vend = tot('vendidos');
-  const accesos = logs.filter(l=>l.action==='login').map(l=>({u:l.userId, d:diaLocal(l.ts), ts:l.ts}));
+  const accesos = logs.filter(l=>l.action==='login' && (!uno||l.userId===uno.id)).map(l=>({u:l.userId, d:diaLocal(l.ts), ts:l.ts}));
   const primero = logs.map(l=>l.ts).sort()[0], ini = PERIODOS.map(p=>desdePeriodo(p[1]));
   const cuenta = (k,desde) => S.reduce((s,x)=>s+Object.entries(x[k]||{}).reduce((a,[d,n])=>a+(d>=desde?n:0),0),0);
-  const filas = [['Accesos',d=>accesos.filter(a=>a.d>=d).length],['Usuarios que han entrado',d=>new Set(accesos.filter(a=>a.d>=d).map(a=>a.u)).size],['Vehículos nuevos',d=>cuenta('altas',d)],['Vehículos con algún registro nuevo',d=>cuenta('activos',d)],['Registros añadidos',d=>cuenta('dias',d)]];
+  const filas = [['Accesos',d=>accesos.filter(a=>a.d>=d).length],...(uno?[]:[['Usuarios que han entrado',d=>new Set(accesos.filter(a=>a.d>=d).map(a=>a.u)).size]]),['Vehículos nuevos',d=>cuenta('altas',d)],['Vehículos con algún registro nuevo',d=>cuenta('activos',d)],['Registros añadidos',d=>cuenta('dias',d)]].filter(([n])=>!uno||S.length||n==='Accesos');
   const porUsuario = U.map(u => { const s = stats[u.id], A = accesos.filter(a=>a.u===u.id), ult = A.map(a=>a.ts).sort().pop(), x = v => s ? nEs(v||0) : 'sin datos';
-    return {n:u.nombre||u.username, orden:A.length, c:[['Vehículos',x(s?.veh)],['Registros',x(s?.regs)],['Documentos',x(s?.docs)],['Accesos en 30 días',nEs(A.filter(a=>a.d>=ini[0]).length)],['Último acceso',ult?new Date(ult).toLocaleDateString('es-ES'):'—']]}; }).sort((a,b)=>b.orden-a.orden);
-  const bloque = (t,c) => `<section><details class="plegado" ${esMovil()?'':'open'}><summary>${t}${ico('ir',18)}</summary><div><div class="tit solo-ancho"><h3>${t}</h3></div>${c}</div></details></section>`;
+    return {id:sid(u.id), n:u.nombre||u.username, orden:A.length, c:[['Vehículos',x(s?.veh)],['Registros',x(s?.regs)],['Documentos',x(s?.docs)],['Accesos en 30 días',nEs(A.filter(a=>a.d>=ini[0]).length)],['Último acceso',ult?new Date(ult).toLocaleDateString('es-ES'):'—']]}; }).sort((a,b)=>b.orden-a.orden);
+  const vuelta = !uno && usoScroll!==null;
+  const bloque = (t,c) => `<section><details class="plegado" ${!esMovil()||uno||(vuelta&&t==='Por usuario')?'open':''}><summary>${t}${ico('ir',18)}</summary><div><div class="tit solo-ancho"><h3>${t}</h3></div>${c}</div></details></section>`;
   document.getElementById('page-estadisticas').innerHTML = cab+`<div class="content-body uso">
-    <div class="uso-kpi"><div><b>${U.length}</b>usuario${U.length===1?'':'s'}</div><div><b>${nEs(veh)}</b>vehículos${vend?` (${vend} vendido${vend===1?'':'s'})`:''}</div><div><b>${S.length?nEs(veh/S.length,1):'—'}</b>vehículos por usuario</div><div><b>${nEs(tot('docs'))}</b>documentos, ${fmtSize(tot('bytes'))}</div></div>
-    ${sinDatos.length?`<p class="nota" style="margin:-8px 0 22px">Sin datos todavía de ${sinDatos.map(u=>esc(u.nombre||u.username)).join(', ')}. Aparecerán cuando abra${sinDatos.length>1?'n':''} la aplicación. Mientras tanto no entran en la media.</p>`:''}
+    ${uno ? `<div class="uso-kpi"><div><b>${S.length?nEs(veh):'—'}</b>vehículo${veh===1?'':'s'}${vend?` (${vend} vendido${vend===1?'':'s'})`:''}</div><div><b>${S.length?nEs(tot('regs')):'—'}</b>registro${tot('regs')===1?'':'s'}</div><div><b>${S.length?nEs(tot('docs')):'—'}</b>documento${tot('docs')===1?'':'s'}${tot('docs')?', '+fmtSize(tot('bytes')):''}</div><div><b class="uso-fecha">${porUsuario[0].c[4][1]}</b>último acceso</div></div>` : `<div class="uso-kpi"><div><b>${U.length}</b>usuario${U.length===1?'':'s'}</div><div><b>${nEs(veh)}</b>vehículos${vend?` (${vend} vendido${vend===1?'':'s'})`:''}</div><div><b>${S.length?nEs(veh/S.length,1):'—'}</b>vehículos por usuario</div><div><b>${nEs(tot('docs'))}</b>documentos, ${fmtSize(tot('bytes'))}</div></div>`}
+    ${uno&&sinDatos.length?'<p class="nota" style="margin:-8px 0 22px">Todavía no ha abierto la versión nueva. Hasta entonces solo se conocen sus accesos.</p>':sinDatos.length?`<p class="nota" style="margin:-8px 0 22px">Sin datos todavía de ${sinDatos.map(u=>esc(u.nombre||u.username)).join(', ')}. Aparecerán cuando abra${sinDatos.length>1?'n':''} la aplicación. Mientras tanto no entran en la media.</p>`:''}
     ${bloque('Evolución',`<table class="uso-t"><thead><tr><th scope="col">En los últimos…</th>${PERIODOS.map(p=>`<th scope="col">${p[0]}</th>`).join('')}</tr></thead><tbody>${filas.map(([n,f])=>`<tr><th scope="row">${n}</th>${ini.map(d=>`<td>${nEs(f(d))}</td>`).join('')}</tr>`).join('')}</tbody></table>
       <p class="nota">Cada vez que se abre o recarga la aplicación cuenta como un acceso.${primero&&diaLocal(primero)>ini[3]?` Solo hay accesos guardados desde el ${new Date(primero).toLocaleDateString('es-ES')}.`:''} Lo nuevo se cuenta por el día en que se anotó en la aplicación, no por la fecha del registro.</p>`)}
     ${bloque('Por tipo de vehículo','<div id="uso-tipos"></div>')}
-    ${bloque('Por usuario',`<div class="solo-ancho"><table class="uso-t"><thead><tr><th scope="col">Usuario</th>${porUsuario[0]?.c.map(x=>`<th scope="col">${x[0]}</th>`).join('')||''}</tr></thead><tbody>${porUsuario.map(u=>`<tr><th scope="row">${esc(u.n)}</th>${u.c.map(x=>`<td>${x[1]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <div class="uso-det">${porUsuario.map(u=>`<details><summary><span><b>${esc(u.n)}</b><small>${u.c[3][1]} accesos en 30 días</small></span>${ico('ir',18)}</summary><div class="dl">${u.c.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div></details>`).join('')}</div>
-      <p class="nota">Los vehículos compartidos cuentan solo para su propietario.</p>`)}
+    ${uno?'':bloque('Por usuario',`<div class="solo-ancho"><table class="uso-t"><thead><tr><th scope="col">Usuario</th>${porUsuario[0]?.c.map(x=>`<th scope="col">${x[0]}</th>`).join('')||''}</tr></thead><tbody>${porUsuario.map(u=>`<tr class="uso-fila" onclick="abrirUso('${u.id}')"><th scope="row"><button type="button" onclick="event.stopPropagation();abrirUso('${u.id}')">${esc(u.n)}</button></th>${u.c.map(x=>`<td>${x[1]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="uso-det aptos">${porUsuario.map(u=>`<button type="button" class="mov" onclick="abrirUso('${u.id}')"><span class="txt"><b>${esc(u.n)}</b><small>${u.c[0][1]==='sin datos'?'Sin datos':u.c[0][1]+' vehículo'+(u.c[0][1]==='1'?'':'s')} · ${u.c[3][1]} acceso${u.c[3][1]==='1'?'':'s'} en 30 días</small></span>${ico('ir',18)}</button>`).join('')}</div>
+      <p class="nota">Pulsa un usuario para ver sus estadísticas. Los vehículos compartidos cuentan solo para su propietario.</p>`)}
   </div>`;
   cambiarMedia(usoMedia);
+  if (vuelta) { document.getElementById('main').scrollTop = usoScroll; usoScroll = null; }
 }
 
 // ================================================================
